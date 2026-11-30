@@ -4,7 +4,6 @@ export interface CreateDepositAddressRequest {
   currency: Stablecoin;
   network: string;
   address: string;
-  display_order: number;
 }
 
 export interface DepositAddressResponse {
@@ -12,7 +11,6 @@ export interface DepositAddressResponse {
   currency: Stablecoin;
   network: string;
   address: string;
-  display_order: number;
   status: string;
 }
 
