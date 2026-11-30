@@ -1,109 +1,83 @@
-<div class="flex flex-col gap-y-12">
-  <!-- Title -->
-  <div class="flex flex-col items-center gap-2">
-    <h2 class="font-semibold text-xl text-gray-800">User Login</h2>
-    <div class="w-10 h-[3px] bg-red-500 rounded-full"></div>
+<div>
+  <div class="mb-6 text-center">
+    <h1 class="text-2xl font-bold text-gray-900">User Login</h1>
+    <p class="mt-1 text-sm text-gray-500">Sign in with your password and the code sent to your email</p>
   </div>
 
-  <!-- Form -->
-  <div>
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-5">
-      <!-- Username -->
-      <div class="relative group">
-        <span
-          class="absolute left-3 top-1/2 -translate-y-1/2 opacity-60 group-focus-within:opacity-100 transition"
-        >
-          <img src="/user.png" class="w-4" />
-        </span>
-
+  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
+    <div>
+      <label for="login-username" class="mb-1.5 block text-sm font-semibold text-gray-700">Username</label>
+      <div class="relative">
+        <i class="fa-regular fa-user pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-400"></i>
         <input
+          id="login-username"
           type="text"
           formControlName="username"
-          placeholder="Username"
-          class="w-full border border-gray-200 pl-10 py-3 text-sm rounded-md focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-transparent hover:border-red-300 transition-all duration-200"
+          placeholder="Enter your username"
+          autocomplete="username"
+          class="h-11 w-full rounded-lg border border-gray-200 bg-white pl-10 text-sm outline-none transition focus:border-red-400 focus:ring-2 focus:ring-red-100 pr-3"
         />
       </div>
-
-      <!-- Password -->
-      <div class="relative group">
-        <span
-          class="absolute left-3 top-1/2 -translate-y-1/2 opacity-60 group-focus-within:opacity-100 transition"
-        >
-          <img src="/password.png" class="w-4" />
-        </span>
-
+    </div>
+    <div>
+      <label for="login-password" class="mb-1.5 block text-sm font-semibold text-gray-700">Password</label>
+      <div class="relative">
+        <i class="fa-solid fa-lock pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-400"></i>
         <input
-          type="password"
+          id="login-password"
+          [type]="showPassword() ? 'text' : 'password'"
           formControlName="password"
-          placeholder="Password"
-          class="w-full border border-gray-200 pl-10 py-3 text-sm rounded-md focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-transparent hover:border-red-300 transition-all duration-200"
+          placeholder="Enter your password"
+          autocomplete="current-password"
+          class="h-11 w-full rounded-lg border border-gray-200 bg-white pl-10 text-sm outline-none transition focus:border-red-400 focus:ring-2 focus:ring-red-100 pr-11"
         />
-      </div>
-
-      <!-- Email OTP -->
-      <div class="flex flex-col gap-1">
-        <div class="relative">
-          <input
-            type="text"
-            formControlName="otp"
-            placeholder="Email OTP"
-            maxlength="6"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            class="w-full border border-gray-200 pl-4 pr-32 py-3 text-sm rounded-md focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-transparent hover:border-red-300 transition-all duration-200"
-          />
-          <button
-            type="button"
-            (click)="requestOtp()"
-            [disabled]="requestingOtp() || resendIn() > 0"
-            class="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-2 rounded text-xs font-medium bg-red-50 text-red-600 hover:bg-red-100 transition disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            @if (requestingOtp()) {
-              Sending...
-            } @else if (resendIn() > 0) {
-              Resend ({{ resendIn() }}s)
-            } @else {
-              Get OTP
-            }
-          </button>
-        </div>
-        @if (sentTo()) {
-          <p class="text-[0.75rem] text-gray-500">
-            Code sent to <span class="font-medium text-gray-700">{{ sentTo() }}</span>
-          </p>
-        }
-      </div>
-
-      <!-- Forgot password -->
-      <div class="flex justify-end">
-        <span
-          (click)="redirectToForgotPassword()"
-          class="text-[0.75rem] text-red-500 hover:underline cursor-pointer transition"
-        >
-          Forgot password?
-        </span>
-      </div>
-
-      <!-- Buttons -->
-      <div class="flex gap-4 mt-4">
-        <!-- Login -->
-        <button
-          type="submit"
-          [disabled]="submitting()"
-          class="flex-1 bg-red-500 text-white py-3 rounded-md text-sm font-medium hover:bg-red-600 active:scale-[0.98] transition-all duration-200 shadow-md hover:shadow-lg"
-        >
-          {{ submitting() ? 'Logging in...' : 'Log in' }}
-        </button>
-
-        <!-- Register -->
-        <button
-          type="button"
-          class="flex-1 border border-red-500 text-red-500 py-3 rounded-md text-sm font-medium hover:bg-red-50 active:scale-[0.98] transition-all duration-200"
-          (click)="redirectToRegister()"
-        >
-          Register
+        <button type="button" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-600">
+          <i class="fa-regular" [class.fa-eye]="!showPassword()" [class.fa-eye-slash]="showPassword()"></i>
         </button>
       </div>
-    </form>
-  </div>
+    </div>
+    <div>
+      <label for="login-otp" class="mb-1.5 block text-sm font-semibold text-gray-700">Email code</label>
+      <div class="relative">
+        <i class="fa-solid fa-shield-halved pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-400"></i>
+        <input
+          id="login-otp"
+          type="text"
+          formControlName="otp"
+          placeholder="6-digit code"
+          maxlength="6"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          class="h-11 w-full rounded-lg border border-gray-200 bg-white pl-10 text-sm outline-none transition focus:border-red-400 focus:ring-2 focus:ring-red-100 pr-32"
+        />
+        <button type="button" (click)="requestOtp()" [disabled]="requestingOtp() || resendIn() > 0" class="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60">
+          @if (requestingOtp()) {
+            Sending...
+          } @else if (resendIn() > 0) {
+            Resend ({{ resendIn() }}s)
+          } @else {
+            Get code
+          }
+        </button>
+      </div>
+      @if (sentTo()) {
+        <p class="mt-1.5 text-xs text-gray-500">
+          Code sent to <span class="font-semibold text-gray-700">{{ sentTo() }}</span>
+        </p>
+      }
+    </div>
+
+    <div class="flex justify-end">
+      <button type="button" (click)="redirectToForgotPassword()" class="text-sm font-semibold text-red-600 hover:underline">Forgot password?</button>
+    </div>
+
+    <button type="submit" [disabled]="submitting()" class="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-red-600 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">
+      {{ submitting() ? 'Logging in...' : 'Log in' }}
+    </button>
+  </form>
+
+  <p class="mt-5 text-center text-sm text-gray-500">
+    Don't have an account?
+    <button type="button" (click)="redirectToRegister()" class="font-semibold text-red-600 hover:underline">Register</button>
+  </p>
 </div>
