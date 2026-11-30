@@ -9,7 +9,7 @@ import { CardStatus } from '../../../wallet/types/wallet.type';
   providedIn: 'root',
 })
 export class AdminCardService extends BaseApiService {
-  protected override resource = 'admin/cards';
+  protected override resource = 'admin/infini-cards';
 
   getAdminCards(
     page: number = 0,
@@ -31,7 +31,7 @@ export class AdminCardService extends BaseApiService {
       toTime: params?.toTime,
     });
 
-    return this.get('/list', httpParams);
+    return this.get('', httpParams);
   }
 
   lockCard(cardId: number): Observable<ApiResponse<void>> {

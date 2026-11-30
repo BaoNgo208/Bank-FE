@@ -10,7 +10,18 @@
           <input
             formControlName="cardNumber"
             type="text"
-            placeholder="Please enter your card number"
+            maxlength="4"
+            placeholder="Last 4 digits"
+            class="h-9 px-3 border border-gray-300 rounded"
+          />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-gray-600">Username</span>
+          <input
+            formControlName="username"
+            type="text"
+            placeholder="Please enter"
             class="h-9 px-3 border border-gray-300 rounded"
           />
         </div>
@@ -51,6 +62,7 @@
       <div class="w-full flex gap-x-5 text-[0.8rem]">
         <button
           [disabled]="searchForm.invalid"
+          type="button"
           (click)="onSearch()"
           class="h-9 px-3 bg-red-600 text-white rounded hover:bg-red-700 transition flex items-center gap-2 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed"
         >
@@ -74,107 +86,86 @@
       <div class="text-sm font-medium text-heading"><label>Card List</label></div>
     </div>
 
-    <form [formGroup]="form" class="overflow-x-auto">
+    <div class="overflow-x-auto">
       <table class="w-full text-sm text-left border-collapse border border-default">
         <thead class="border-b bg-gray-50">
           <tr class="text-gray-600">
-            <th class="px-3 py-3">
-              <input type="checkbox" formControlName="checkAll" (change)="toggleAll()" />
-            </th>
-            <th class="px-3 py-3 border-r border-default">card number</th>
-            <th class="px-3 py-3 border-r border-default">brand</th>
-            <th class="px-3 py-3 border-r border-default">name</th>
-            <th class="px-3 py-3 border-r border-default">currency</th>
-            <th class="px-3 py-3 border-r border-default">status</th>
-            <th class="px-2 py-3 border-r border-default w-[120px] truncate">remaining amount</th>
-            <th class="px-3 py-3 border-r border-default">created at</th>
-            <th class="px-3 py-3 border-r border-default w-[180px] truncate">note</th>
-            <th class="px-3 py-3 border-r border-default">Action</th>
+            <th class="px-3 py-3 border-r border-default">Card number</th>
+            <th class="px-3 py-3 border-r border-default">User</th>
+            <th class="px-3 py-3 border-r border-default">Name</th>
+            <th class="px-3 py-3 border-r border-default">Cardholder</th>
+            <th class="px-3 py-3 border-r border-default">Status</th>
+            <th class="px-3 py-3 border-r border-default">Remaining</th>
+            <th class="px-3 py-3 border-r border-default">Locked</th>
+            <th class="px-3 py-3 border-r border-default">Created at</th>
+            <th class="px-3 py-3 border-r border-default">Note</th>
+            <th class="px-3 py-3">Action</th>
           </tr>
         </thead>
-        <tbody formArrayName="rows">
-          <tr
-            *ngFor="let row of rows.controls; let i = index"
-            [formGroupName]="i"
-            class="border-b hover:bg-gray-50"
-          >
-            <td class="px-3 py-3">
-              <input type="checkbox" formControlName="selected" />
+        <tbody>
+          <tr *ngFor="let card of cards()" class="border-b hover:bg-gray-50">
+            <td class="px-3 py-3 border-r border-default whitespace-nowrap">
+              {{ card.masked_card }}
             </td>
-            <td class="px-3 py-3 border-r border-default">{{ row.get('masked_card')?.value }}</td>
+            <td class="px-3 py-3 border-r border-default">{{ card.username }}</td>
+            <td class="px-3 py-3 border-r border-default">{{ card.name }}</td>
+            <td class="px-3 py-3 border-r border-default">{{ card.holder_name }}</td>
             <td class="px-3 py-3 border-r border-default">
-              <img
-                *ngIf="row.get('brand')?.value === 'VISA'"
-                src="/visa.png"
-                alt="VISA"
-                class="h-8 w-8 object-contain"
-              />
-
-              <span *ngIf="row.get('brand')?.value !== 'VISA'">
-                {{ row.get('brand')?.value }}
+              <span
+                class="font-semibold"
+                [ngClass]="card.status === CardStatus.ACTIVE ? 'text-green-600' : 'text-red-600'"
+              >
+                {{ card.status }}
+              </span>
+              <span *ngIf="card.locked_by" class="block text-xs text-gray-500">
+                Locked by {{ card.locked_by }}
               </span>
             </td>
-            <td class="px-3 py-3 border-r border-default">{{ row.get('name')?.value }}</td>
             <td class="px-3 py-3 border-r border-default">
-              {{ row.get('currency')?.value ?? 'USD' }}
-            </td>
-            <td class="px-3 py-3 border-r border-default">{{ row.get('status')?.value }}</td>
-            <td class="px-3 py-3 border-r border-default w-[120px]">
-              {{ row.get('remaining_amount')?.value }}
+              {{ card.remaining_amount | number: '1.2-2' }} {{ card.currency }}
             </td>
             <td class="px-3 py-3 border-r border-default">
-              {{ row.get('created_at')?.value | date: 'dd/MM/yyyy HH:mm' }}
+              {{ card.locked_amount | number: '1.2-2' }}
             </td>
-            <td class="px-3 py-3 border-r border-default w-[180px]">
-              {{ row.get('note')?.value }}
+            <td class="px-3 py-3 border-r border-default whitespace-nowrap">
+              {{ card.created_at | date: 'dd/MM/yyyy HH:mm' }}
             </td>
-
-            <!-- Action cell -->
-            <td class="px-3 py-3 border-l border-default">
+            <td class="px-3 py-3 border-r border-default">{{ card.note }}</td>
+            <td class="px-3 py-3 whitespace-nowrap">
               <button
+                *ngIf="card.status === CardStatus.ACTIVE || canTakeOver(card)"
                 type="button"
-                (click)="toggleDropdown(i, $event)"
-                class="px-3 py-1 text-xs bg-gray-200 rounded hover:bg-gray-300"
+                [disabled]="isLoading()"
+                (click)="changeLock(card, true)"
+                class="px-3 py-1 mr-2 text-xs rounded bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-50"
               >
-                Action
+                Lock
+              </button>
+              <button
+                *ngIf="card.status === CardStatus.BLOCKED"
+                type="button"
+                [disabled]="isLoading()"
+                (click)="changeLock(card, false)"
+                class="px-3 py-1 text-xs rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+              >
+                Unlock
               </button>
             </td>
           </tr>
+          <tr *ngIf="cards().length === 0">
+            <td colspan="10" class="px-3 py-8 text-center text-gray-400">No cards found</td>
+          </tr>
         </tbody>
       </table>
-    </form>
+    </div>
 
     <app-pagination
-      [page]="cardPage"
-      [pageSize]="cardPageSize"
-      [totalItems]="CardTotalItems"
+      [page]="cardPage()"
+      [pageSize]="cardPageSize()"
+      [totalItems]="totalCards()"
       (pageChange)="onCardPageChange($event)"
-      (pageSizeChange)="onCardPageSizeChange($event)"
     ></app-pagination>
   </div>
-</div>
-
-<!-- DROPDOWN -->
-<div
-  *ngIf="openDropdownIndex !== null"
-  [ngStyle]="{
-    position: 'fixed',
-    top: dropdownPosition.top + 'px',
-    left: dropdownPosition.left + 'px',
-    'z-index': 9999,
-  }"
-  class="w-40 bg-white border border-gray-200 rounded shadow-lg text-sm"
-  (click)="$event.stopPropagation()"
->
-  <button
-    type="button"
-    class="flex items-center gap-2 w-full px-3 py-2 hover:bg-gray-100"
-    (click)="toggleCardLockStatus()"
-  >
-    <span>{{
-      rows.at(openDropdownIndex!).get('status')?.value === 'ACTIVE' ? 'Lock' : 'Unlock'
-    }}</span>
-  </button>
 </div>
 
 <div

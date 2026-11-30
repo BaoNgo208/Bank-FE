@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import {
-  ChangeDetectorRef,
   Component,
   EventEmitter,
   Input,
@@ -8,22 +7,28 @@ import {
   Output,
   SimpleChanges,
   inject,
+  signal,
 } from '@angular/core';
-import { CardTransactionsService } from '../../services/card-transactions.service';
-import {
-  CardTransactionPageResponse,
-  CardTransactionStatus,
-} from '../../../../card_transactions/types/type';
-import { FormArray, FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { dateRangeValidator } from '../../../../../utils/form-validator.util';
-import { finalize } from 'rxjs';
-import { toUtcEndOfDay, toUtcStartOfDay } from '../../../../../utils/utc.util';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { ToastrService } from 'ngx-toastr';
+import { Subscription } from 'rxjs';
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
+import { dateRangeValidator } from '../../../../../utils/form-validator.util';
+import { toUtcEndOfDay, toUtcStartOfDay } from '../../../../../utils/utc.util';
+import { TransactionTableComponent } from '../../../../card_transactions/components/transaction-table/transaction-table.component';
+import {
+  INFINI_TRANSACTION_STATUSES,
+  INFINI_TRANSACTION_TYPES,
+  InfiniTransaction,
+  InfiniTransactionFilters,
+  InfiniTransactionPage,
+} from '../../../../wallet/types/infini-card.type';
+import { CardTransactionsService } from '../../services/card-transactions.service';
 
 @Component({
   selector: 'app-user-card-transactions-modal',
   standalone: true,
-  imports: [ReactiveFormsModule, CommonModule, PaginationComponent],
+  imports: [ReactiveFormsModule, CommonModule, PaginationComponent, TransactionTableComponent],
   templateUrl: './user-card-transactions-modal.component.html',
 })
 export class UserCardTransactionsModalComponent implements OnChanges {
@@ -33,169 +38,83 @@ export class UserCardTransactionsModalComponent implements OnChanges {
   @Output() closed = new EventEmitter<void>();
 
   private fb = inject(FormBuilder);
-  private cardTransactionService = inject(CardTransactionsService);
-  private cd = inject(ChangeDetectorRef);
+  private transactions = inject(CardTransactionsService);
+  private toast = inject(ToastrService);
+  private request?: Subscription;
 
-  CardTransactionStatus = CardTransactionStatus;
+  readonly types = INFINI_TRANSACTION_TYPES;
+  readonly statuses = INFINI_TRANSACTION_STATUSES;
 
-  isSearching = false;
-
-  transactionPage = 1;
-  transactionPageSize = 15;
-  transactionTotalItems = 0;
+  rows = signal<InfiniTransaction[]>([]);
+  page = signal(1);
+  pageSize = signal(15);
+  totalItems = signal(0);
 
   searchForm = this.fb.group(
     {
-      slashTransactionId: [''],
-      merchantDescription: [''],
-      status: [null as CardTransactionStatus | null],
+      last4: [''],
+      merchant: [''],
+      type: [null as string | null],
+      status: [null as string | null],
       fromTime: [''],
       toTime: [''],
     },
-    {
-      validators: [dateRangeValidator],
-    },
+    { validators: dateRangeValidator },
   );
+  private filters: InfiniTransactionFilters = {};
 
-  form = this.fb.group({
-    rows: this.fb.array([]),
-  });
+  label(value: string): string {
+    return value.replace(/_/g, ' ').toUpperCase();
+  }
 
-  get rows(): FormArray {
-    return this.form.get('rows') as FormArray;
+  onSearch() {
+    if (this.searchForm.invalid) return;
+    const f = this.searchForm.getRawValue();
+    this.filters = {
+      last4: f.last4?.trim() || undefined,
+      merchant: f.merchant?.trim() || undefined,
+      type: f.type ?? undefined,
+      status: f.status ?? undefined,
+      fromTime: toUtcStartOfDay(f.fromTime),
+      toTime: toUtcEndOfDay(f.toTime),
+    };
+    this.page.set(1);
+    this.load();
+  }
+
+  onReset() {
+    this.searchForm.reset({ last4: '', merchant: '', fromTime: '', toTime: '' });
+    this.filters = {};
+    this.page.set(1);
+    this.load();
+  }
+
+  onPageChange(page: number) {
+    this.page.set(page);
+    this.load();
+  }
+
+  private show(data: InfiniTransactionPage) {
+    this.rows.set(data.items);
+    this.totalItems.set(data.total_size);
+    this.pageSize.set(data.size);
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['userId'] && this.userId) {
-      this.transactionPage = 1;
-      this.isSearching = false;
-      this.loadTransactions();
-    }
-  }
-
-  loadTransactions(): void {
-    this.cardTransactionService
-      .getUserCardTransactions(this.userId, this.transactionPage - 1)
-      .pipe(finalize(() => {}))
-      .subscribe({
-        next: (res) => {
-          const content = res.data.items;
-          const total = res.data.total_size;
-
-          this.transactionTotalItems = total;
-
-          this.rows.clear();
-          content.forEach((item: any) => this.rows.push(this.fb.group(item)));
-
-          this.cd.detectChanges();
-        },
-        error: () => {
-          this.clearTable();
-        },
-      });
-  }
-
-  onSearchClick(): void {
-    if (this.searchForm.invalid) return;
-
-    this.transactionPage = 1;
-    this.isSearching = true;
-    this.searchTransactions();
-  }
-
-  searchTransactions(): void {
-    if (this.searchForm.invalid) return;
-
-    const f = this.searchForm.value;
-
-    this.cardTransactionService
-      .getUserCardTransactions(this.userId, this.transactionPage - 1, {
-        slashTransactionId: f.slashTransactionId?.trim() || undefined,
-        merchantDescription: f.merchantDescription?.trim() || undefined,
-        status: f.status ?? undefined,
-        fromTime: toUtcStartOfDay(f.fromTime),
-        toTime: toUtcEndOfDay(f.toTime),
-      })
-      .pipe(finalize(() => {}))
-      .subscribe({
-        next: (res) => {
-          this.updateTable(res.data.items);
-          this.transactionTotalItems = res.data.total_size;
-          this.cd.markForCheck();
-        },
-        error: () => {
-          this.clearTable();
-        },
-      });
-  }
-
-  onReset(): void {
-    this.searchForm.reset({
-      slashTransactionId: '',
-      merchantDescription: '',
-      status: null,
-      fromTime: '',
-      toTime: '',
-    });
-
-    this.transactionPage = 1;
-    this.isSearching = false;
-    this.loadTransactions();
-  }
-
-  onTransactionPageChange(page: number): void {
-    this.transactionPage = page;
-
-    if (this.isSearching) {
-      this.searchTransactions();
-    } else {
-      this.loadTransactions();
-    }
-  }
-
-  onTransactionPageSizeChange(pageSize: number): void {
-    this.transactionPageSize = pageSize;
-    this.transactionPage = 1;
-
-    if (this.isSearching) {
-      this.searchTransactions();
-    } else {
-      this.loadTransactions();
-    }
-  }
-
-  updateTable(orders: any[]) {
-    this.rows.clear();
-
-    orders.forEach((trans) => {
-      this.rows.push(
-        this.fb.group({
-          id: [trans.id],
-          currency: [trans.currency],
-          amount: [trans.amount],
-          merchant_description: [trans.merchant_description],
-          slash_transaction_id: [trans.slash_transaction_id],
-          status: [trans.status],
-          updated_at: [trans.updated_at],
-        }),
-      );
-    });
-
-    this.cd.detectChanges();
-  }
-
-  clearTable(): void {
-    this.transactionTotalItems = 0;
-    this.rows.clear();
-  }
-
-  copyAddressRecord(value: string | null | undefined): void {
-    if (!value) return;
-
-    navigator.clipboard.writeText(value);
+    if (changes['userId'] && this.userId) this.onReset();
   }
 
   close(): void {
     this.closed.emit();
+  }
+
+  private load() {
+    this.request?.unsubscribe();
+    this.request = this.transactions
+      .getUserCardTransactions(this.userId, this.page() - 1, this.filters)
+      .subscribe({
+        next: (res) => this.show(res.data),
+        error: (err) => this.toast.error(err?.error?.message ?? 'Unable to load transactions'),
+      });
   }
 }

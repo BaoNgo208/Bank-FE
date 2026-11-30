@@ -1,16 +1,18 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { FormArray, FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { CardTransactionService } from '../card_transactions/services/card-transaction.service';
+import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
+import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { dateRangeValidator } from '../../utils/form-validator.util';
 import { toUtcEndOfDay, toUtcStartOfDay } from '../../utils/utc.util';
+import { InfiniCardService } from '../wallet/services/infini-card.service';
 import {
-  CardFundingTransactionItemResponse,
-  CardTxnStatus,
-  CardTxnType,
-} from './types/card-funding.type';
-import { CommonModule } from '@angular/common';
-import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
+  InfiniFundingHistoryFilters,
+  InfiniFundingHistoryItem,
+  InfiniFundingType,
+  InfiniOrderStatus,
+} from '../wallet/types/infini-card.type';
 
 @Component({
   selector: 'app-card-funding-component',
@@ -19,130 +21,77 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 })
 export class CardFundingComponent {
   private fb = inject(FormBuilder);
-  private cd = inject(ChangeDetectorRef);
-  private cardTransactionService = inject(CardTransactionService);
+  private cards = inject(InfiniCardService);
   private toast = inject(ToastrService);
+  private destroyRef = inject(DestroyRef);
 
-  transactionPage = 1;
-  transactionPageSize = 15;
-  transactionTotalItems = 0;
-  isSearching = false;
-
-  CardTxnStatus = CardTxnStatus;
-  CardTxnType = CardTxnType;
-
-  form = this.fb.group({
-    rows: this.fb.array([]),
-  });
-  get rows(): FormArray {
-    return this.form.get('rows') as FormArray;
-  }
+  rows = signal<InfiniFundingHistoryItem[]>([]);
+  page = signal(1);
+  pageSize = signal(15);
+  totalItems = signal(0);
 
   searchForm = this.fb.group(
     {
       last4: [''],
-      type: [null as CardTxnType | null],
-      status: [null as CardTxnStatus | null],
-      fromTime: [null],
-      toTime: [null],
+      type: [null as InfiniFundingType | null],
+      status: [null as InfiniOrderStatus | null],
+      fromTime: [null as string | null],
+      toTime: [null as string | null],
     },
     { validators: dateRangeValidator },
   );
+  private filters: InfiniFundingHistoryFilters = {};
+
   ngOnInit() {
-    this.loadPage();
-  }
-
-  onTransactionPageChange(page: number): void {
-    this.transactionPage = page;
-    if (this.isSearching) {
-      this.onSearch();
-    } else {
-      this.loadPage();
-    }
-  }
-  onTransactionPageSizeChange(size: number): void {
-    this.transactionPageSize = size;
-    this.transactionPage = 1;
-    this.loadPage();
-  }
-
-  updateTable(transactions: CardFundingTransactionItemResponse[]) {
-    this.rows.clear();
-
-    transactions.forEach((trans) => {
-      this.rows.push(
-        this.fb.group({
-          card_id: [trans.card_id],
-          type: [trans.type],
-          amount: [trans.amount],
-          status: [trans.status],
-          created_at: [trans.created_at],
-        }),
-      );
-    });
-
-    this.cd.detectChanges();
-  }
-
-  onSearchClick() {
-    this.transactionPage = 1;
-    this.onSearch();
-  }
-
-  onReset() {
-    this.isSearching = false;
-
-    // 1. Reset form
-    this.searchForm.reset({
-      last4: '',
-      type: CardTxnType.TOPUP,
-      status: null,
-      fromTime: null,
-      toTime: null,
-    });
-
-    // 2. Reset page về 1
-    this.transactionPage = 1;
-
-    // this.cd.detectChanges();
-    this.loadPage();
+    this.load();
   }
 
   onSearch() {
-    this.isSearching = true;
-
-    const f = this.searchForm.value;
-
-    this.cardTransactionService
-      .getFundingTransactions(this.transactionPage - 1, {
-        last4: f.last4 ?? undefined,
-        type: f.type ?? undefined,
-        status: f.status ?? undefined,
-        fromTime: toUtcStartOfDay(f.fromTime),
-        toTime: toUtcEndOfDay(f.toTime),
-      })
-      .subscribe({
-        next: (res) => {
-          this.updateTable(res.data.items);
-          this.transactionTotalItems = res.data.total_size;
-          this.cd.markForCheck();
-        },
-      });
+    if (this.searchForm.invalid) return;
+    const f = this.searchForm.getRawValue();
+    this.filters = {
+      last4: f.last4?.trim() || undefined,
+      type: f.type ?? undefined,
+      status: f.status ?? undefined,
+      fromTime: toUtcStartOfDay(f.fromTime),
+      toTime: toUtcEndOfDay(f.toTime),
+    };
+    this.page.set(1);
+    this.load();
   }
 
-  private loadPage(): void {
-    this.cardTransactionService
-      .getFundingTransactions(this.transactionPage - 1)
-      .subscribe((res) => {
-        const content = res.data.items;
-        const total = res.data.total_size;
+  onReset() {
+    this.searchForm.reset({ last4: '' });
+    this.filters = {};
+    this.page.set(1);
+    this.load();
+  }
 
-        this.transactionTotalItems = total;
+  onPageChange(page: number) {
+    this.page.set(page);
+    this.load();
+  }
 
-        this.rows.clear();
-        content.forEach((item: any) => this.rows.push(this.fb.group(item)));
+  typeLabel(type: InfiniFundingType): string {
+    return type === 'TOP_UP' ? 'TOP UP' : 'WITHDRAW';
+  }
 
-        this.cd.detectChanges();
+  statusLabel(status: InfiniOrderStatus): string {
+    if (status === 'SUCCEEDED') return 'SUCCESS';
+    return status === 'REVIEW_REQUIRED' ? 'IN REVIEW' : status;
+  }
+
+  private load() {
+    this.cards
+      .getFundingHistory(this.page() - 1, this.filters)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.rows.set(res.data.items);
+          this.totalItems.set(res.data.total_size);
+          this.pageSize.set(res.data.size);
+        },
+        error: (err) => this.toast.error(err?.error?.message ?? 'Unable to load history'),
       });
   }
 }

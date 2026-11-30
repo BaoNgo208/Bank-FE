@@ -1,0 +1,78 @@
+<div class="overflow-x-auto">
+  <table class="w-full text-sm text-left border-collapse border border-default">
+    <thead class="bg-gray-100 border-b border-default text-xs">
+      <tr class="text-center">
+        <th *ngIf="showUser()" class="p-3 border-r border-default">User</th>
+        <th class="p-3 border-r border-default">Card</th>
+        <th class="p-3 border-r border-default">Type</th>
+        <th class="p-3 border-r border-default">Merchant</th>
+        <th class="p-3 border-r border-default">Amount</th>
+        <th class="p-3 border-r border-default">Fee</th>
+        <th class="p-3 border-r border-default">Status</th>
+        <th class="p-3">Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr
+        *ngFor="let row of rows()"
+        class="border-b border-default hover:bg-gray-50 text-center text-xs"
+      >
+        <td *ngIf="showUser()" class="px-4 py-3 border-r border-default">{{ row.username }}</td>
+        <td class="px-4 py-3 border-r border-default whitespace-nowrap">
+          <span class="font-semibold text-gray-700">{{ row.masked_card }}</span>
+          <span class="block text-[11px] text-gray-400">{{ row.card_name }}</span>
+        </td>
+        <td class="px-4 py-3 border-r border-default font-medium">{{ label(row.type) }}</td>
+        <td class="px-4 py-3 border-r border-default">{{ row.merchant || '-' }}</td>
+        <td class="px-4 py-3 border-r border-default whitespace-nowrap">
+          <span
+            class="text-sm font-bold"
+            [ngClass]="{
+              'text-red-600': sign(row) === '-',
+              'text-green-600': sign(row) === '+',
+              'text-gray-700': sign(row) === '',
+            }"
+          >
+            {{ sign(row) }}{{ row.amount | number: '1.2-4' }} {{ row.currency || 'USD' }}
+          </span>
+          <span
+            *ngIf="row.transaction_currency && row.transaction_currency !== row.currency"
+            class="block text-[11px] text-gray-400"
+          >
+            {{ row.transaction_amount | number: '1.2-4' }} {{ row.transaction_currency }}
+          </span>
+        </td>
+        <td class="px-4 py-3 border-r border-default">
+          {{ row.fee === null ? '-' : (row.fee | number: '1.2-4') }}
+        </td>
+        <td class="px-4 py-3 border-r border-default">
+          <span
+            class="px-2 py-1 text-xs rounded font-semibold"
+            [ngClass]="{
+              'bg-yellow-100 text-yellow-700':
+                row.status === 'pending' || row.status === 'authorized',
+              'bg-green-100 text-green-700': row.status === 'completed',
+              'bg-red-100 text-red-700': row.status === 'failed',
+              'bg-gray-100 text-gray-600': ![
+                'pending',
+                'authorized',
+                'completed',
+                'failed',
+              ].includes(row.status),
+            }"
+          >
+            {{ label(row.status) }}
+          </span>
+        </td>
+        <td class="px-4 py-3 whitespace-nowrap">
+          {{ row.transaction_time ? (row.transaction_time | date: 'dd/MM/yyyy HH:mm') : '-' }}
+        </td>
+      </tr>
+      <tr *ngIf="rows().length === 0">
+        <td [attr.colspan]="showUser() ? 8 : 7" class="p-8 text-center text-gray-400">
+          No transactions found
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

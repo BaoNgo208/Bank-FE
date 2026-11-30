@@ -28,7 +28,7 @@ export abstract class BaseApiService {
 
     if (extra) {
       Object.entries(extra).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
+        if (value !== undefined && value !== null && value !== '') {
           params = params.set(key, value);
         }
       });
