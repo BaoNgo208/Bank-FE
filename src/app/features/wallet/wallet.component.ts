@@ -1,10 +1,12 @@
-import { Component, inject, signal, ViewChild } from '@angular/core';
+import { Component, effect, inject, signal, untracked, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CountUpDirective } from '../../utils/count-up.directive';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { WalletFacade } from './facades/wallet.facade';
-import { Stablecoin, WithdrawOrderStatus } from './types/wallet.type';
+import { Stablecoin, WithdrawOrderStatus, WithdrawSummaryResponse } from './types/wallet.type';
+import { DepositService } from './services/deposit.service';
+import { WidthdrawlService } from './services/widthdrawl.service';
 import { WalletStore } from './stores/wallet.store';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import Swal from 'sweetalert2';
@@ -45,6 +47,8 @@ export class WalletComponent {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private walletAccessService = inject(WalletAccessService);
+  private depositService = inject(DepositService);
+  private withdrawService = inject(WidthdrawlService);
 
   protected walletStore = inject(WalletStore);
   protected walletUiStore = inject(WalletUiStore);
@@ -54,6 +58,16 @@ export class WalletComponent {
   depositTransactionsComponent!: DepositTransactionsComponent;
 
   walletBalance = signal<number>(0.0);
+  /** Withdrawal minimum and the configured wallet address. */
+  withdrawInfo = signal<WithdrawSummaryResponse | null>(null);
+
+  constructor() {
+    // Reloads when the address is saved from any window.
+    effect(() => {
+      this.walletAccessService.configured();
+      untracked(() => this.loadWalletInfo());
+    });
+  }
 
   showTopupModal = false;
   amount = 100;
@@ -111,6 +125,23 @@ export class WalletComponent {
         this.toast.error(err?.error?.message);
       },
     });
+  }
+
+  // Shown beside the balance; a failure leaves a dash and does not interrupt the page.
+  private loadWalletInfo() {
+    this.depositService.getDepositConfig(Stablecoin.USD).subscribe({
+      next: (res) => this.walletStore.depositConfig.set(res.data),
+      error: () => {},
+    });
+    this.withdrawService.getWithdrawSummary().subscribe({
+      next: (res) => this.withdrawInfo.set(res.data),
+      error: () => {},
+    });
+  }
+
+  copyWalletAddress(address: string) {
+    navigator.clipboard.writeText(address);
+    this.toast.success('Address copied');
   }
 
   openWidthdrawlModal() {
