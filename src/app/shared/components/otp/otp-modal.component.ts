@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ToastrService } from 'ngx-toastr';
 import { WalletFacade } from '../../../features/wallet/facades/wallet.facade';
 
 @Component({
@@ -34,6 +35,7 @@ export class OtpModalComponent implements OnChanges {
   @ViewChildren('otpInput') inputRefs!: QueryList<ElementRef<HTMLInputElement>>;
 
   private walletFacade = inject(WalletFacade);
+  private toast = inject(ToastrService);
 
   otpValues: string[] = [];
   errorMsg = '';
@@ -170,8 +172,8 @@ export class OtpModalComponent implements OnChanges {
 
   onResend(): void {
     this.walletFacade.resendWithdrawOtp(this.orderNo).subscribe({
-      next: (res) => {},
-      error: (err) => {},
+      next: () => this.toast.success('A new code has been sent to your email'),
+      error: (err) => this.toast.error(err?.error?.message || 'Unable to resend the code'),
     });
     this.reset();
   }

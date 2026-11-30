@@ -42,14 +42,17 @@ export class WalletFacade {
       });
   }
 
-  previewDeposit(request: DepositPreviewRequest) {
+  /** Calls onReady only when the server accepted the amount, so no stale preview is shown. */
+  previewDeposit(request: DepositPreviewRequest, onReady: () => void) {
     this.loading.set(true);
+    this.walletStore.depositPreview.set(null);
     this.depositService
       .previewDeposit(request)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (res) => {
           this.walletStore.depositPreview.set(res.data);
+          onReady();
         },
         error: (err) => {
           this.toast.error(err?.error?.message);
