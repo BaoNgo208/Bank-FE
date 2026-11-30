@@ -7,7 +7,7 @@
       >
         <div class="w-full flex flex-wrap sm:flex-row items-center gap-2 text-[0.85rem]">
           <div class="flex items-center gap-2">
-            <span class="text-gray-600">Order no</span>
+            <span class="text-sm font-semibold text-gray-700">Order no</span>
             <input
               formControlName="orderNo"
               type="text"
@@ -17,7 +17,7 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <span class="text-gray-600">Address</span>
+            <span class="text-sm font-semibold text-gray-700">Address</span>
             <input
               formControlName="address"
               type="text"
@@ -27,7 +27,7 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <span class="text-gray-600">Status</span>
+            <span class="text-sm font-semibold text-gray-700">Status</span>
             <select formControlName="status" class="h-9 px-3 border border-gray-300 rounded">
               <option [ngValue]="null">Please ...</option>
               <option class="text-green-600" [ngValue]="DepositOrderStatus.SUCCESS">SUCCESS</option>
@@ -40,7 +40,7 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <span class="text-gray-600">Creation time</span>
+            <span class="text-sm font-semibold text-gray-700">Creation time</span>
             <div class="flex items-center border border-gray-300 rounded overflow-hidden">
               <input type="date" formControlName="fromTime" class="h-9 px-2 outline-none" />
               <span class="px-2 text-gray-400">-</span>
@@ -94,6 +94,7 @@
             <th class="p-3 border-r border-default">Amount</th>
             <th class="p-3 border-r border-default">You receive</th>
             <th class="p-3 border-r border-default">Status</th>
+            <th class="p-3 border-r border-default">Proof</th>
             <th class="p-3 border-r border-default">Admin note</th>
             <th class="p-3 border-r border-default">Created at</th>
           </tr>
@@ -131,12 +132,35 @@
                   {{ row.status?.replace('_', ' ') }}
                 </span>
               </td>
+              <td class="px-4 py-3 border-r border-default">
+                @if (row.has_proof) {
+                  <span class="text-green-700"><i class="fa-solid fa-check"></i> Uploaded</span>
+                } @else if (row.status === 'PENDING') {
+                  <input
+                    #proofInput
+                    type="file"
+                    class="hidden"
+                    [accept]="proofTypes"
+                    (change)="uploadProof(row.order_no, $event)"
+                  />
+                  <button
+                    type="button"
+                    (click)="proofInput.click()"
+                    [disabled]="uploadingOrder !== null"
+                    class="whitespace-nowrap rounded bg-red-600 px-3 py-1.5 font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                  >
+                    {{ uploadingOrder === row.order_no ? 'Uploading...' : 'Upload proof' }}
+                  </button>
+                } @else {
+                  -
+                }
+              </td>
               <td class="px-4 py-3 border-r border-default">{{ row.admin_note || '-' }}</td>
               <td class="whitespace-nowrap px-4 py-3">{{ row.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="9" class="p-8 text-center text-gray-400">No records found</td>
+              <td colspan="10" class="p-8 text-center text-gray-400">No records found</td>
             </tr>
           }
         </tbody>

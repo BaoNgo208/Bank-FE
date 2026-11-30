@@ -16,7 +16,8 @@ import { ToastrService } from 'ngx-toastr';
 import { DepositTransactionsComponent } from '../wallet-transactions/deposits/deposit-transactions.component';
 import { WithdrawalTransactionComponent } from '../wallet-transactions/withdrawals/withdrawal-transactions.component';
 import { LoadingOverlayComponent } from '../../shared/components/loading-overlay/loading-overlay.component';
-import { finalize } from 'rxjs';
+import { finalize, switchMap } from 'rxjs';
+import { proofImageError, PROOF_IMAGE_TYPES } from '../../utils/proof-image.util';
 import { WalletAccessService } from './services/wallet-access.service';
 import { ExternalAddressModalComponent } from './components/external-address-modal.component';
 
@@ -68,6 +69,7 @@ export class WalletComponent {
   private pendingWalletAction: (() => void) | null = null;
   currency: Stablecoin = Stablecoin.USDT;
   Stablecoin = Stablecoin;
+  readonly proofTypes = PROOF_IMAGE_TYPES;
 
   WithdrawOrderStatus = WithdrawOrderStatus;
 
@@ -116,9 +118,19 @@ export class WalletComponent {
   }
 
   // ── Proof upload ──────────────────────────────────────────────────────
-  onProofSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
+  async onProofSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // The same file can be chosen again.
     if (!file) return;
+
+    const error = await proofImageError(file);
+    if (error) {
+      this.proofFile = null;
+      this.proofPreview = null;
+      this.toast.error(error);
+      return;
+    }
     this.proofFile = file;
     const reader = new FileReader();
     reader.onload = () => (this.proofPreview = reader.result as string);
@@ -137,27 +149,45 @@ export class WalletComponent {
     }
     this.walletFacade.loading.set(true);
     const file = this.proofFile;
+    let orderCreated = false;
 
     this.walletFacade
       .createDepositOrder({ amount: this.amount })
-      .pipe(finalize(() => this.walletFacade.loading.set(false)))
+      .pipe(
+        switchMap((res) => {
+          orderCreated = true;
+          this.walletStore.depositOrder.set(res.data);
+          return this.walletFacade.uploadDepositImages(res.data.order_no, [file]);
+        }),
+        finalize(() => this.walletFacade.loading.set(false)),
+      )
       .subscribe({
-        next: (res) => {
-          const order = res.data;
-          this.depositTransactionsComponent.addOptimisticOrder(order);
-          this.walletStore.depositOrder.set(order);
-
-          this.walletFacade.uploadDepositImages(order.order_no, [file]);
-          this.closePaymentModal();
-          this.showTopupModal = false;
-
-          this.resetDepositForm();
+        next: () => {
+          this.finishDeposit();
           this.toast.success('Create top up request successfully');
         },
         error: (err) => {
-          this.toast.error(err?.error?.message || 'Create order failed');
+          if (!orderCreated) {
+            this.toast.error(err?.error?.message || 'Create order failed');
+            return;
+          }
+          // The order exists: do not create it twice, the proof can be added from the history.
+          this.finishDeposit();
+          Swal.fire({
+            icon: 'warning',
+            title: 'Proof not uploaded',
+            text: `${err?.error?.message || 'The upload failed.'} Your order was created: use "Upload proof" in Deposit history.`,
+            confirmButtonColor: '#ef4444',
+          });
         },
       });
+  }
+
+  private finishDeposit() {
+    this.closePaymentModal();
+    this.showTopupModal = false;
+    this.resetDepositForm();
+    this.depositTransactionsComponent?.reload();
   }
 
   private resetDepositForm() {

@@ -61,6 +61,7 @@ export interface DepositOrderListResponse {
   expected_amount: number;
   status: string;
   admin_note: string | null;
+  has_proof: boolean;
   created_at: string;
 }
 

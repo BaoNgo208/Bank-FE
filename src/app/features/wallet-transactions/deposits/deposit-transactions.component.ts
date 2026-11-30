@@ -4,6 +4,8 @@ import { FormArray, FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { WalletFacade } from '../../wallet/facades/wallet.facade';
 import { ToastrService } from 'ngx-toastr';
+import { finalize } from 'rxjs';
+import { proofImageError, PROOF_IMAGE_TYPES } from '../../../utils/proof-image.util';
 import { dateRangeValidator } from '../../../utils/form-validator.util';
 import { DepositOrderStatus } from '../../admin/deposit-orders-management/types/deposit.type';
 import { toUtcEndOfDay, toUtcStartOfDay } from '../../../utils/utc.util';
@@ -25,6 +27,8 @@ export class DepositTransactionsComponent {
   rechargePageSize = 10;
   rechargeTotalItems = 0;
   isSearching = false;
+  uploadingOrder: string | null = null;
+  readonly proofTypes = PROOF_IMAGE_TYPES;
 
   form = this.fb.group({
     rechargeRows: this.fb.array([]),
@@ -91,6 +95,7 @@ export class DepositTransactionsComponent {
           expected_amount: [order.expected_amount],
           status: [order.status],
           admin_note: [order.admin_note],
+          has_proof: [order.has_proof],
           created_at: [order.created_at],
         }),
       );
@@ -117,18 +122,43 @@ export class DepositTransactionsComponent {
     this.loadRechargePage();
   }
 
-  addOptimisticOrder(order: any): void {
-    this.rechargeRows.insert(
-      0,
-      this.fb.group({
-        ...order,
-        admin_note: order.admin_note ?? null,
-        created_at: order.created_at ?? new Date().toISOString(),
-      }),
-    );
+  /** Reloads the current view. */
+  reload(): void {
+    if (this.isSearching) {
+      this.onSearch();
+    } else {
+      this.loadRechargePage();
+    }
+  }
 
-    this.rechargeTotalItems++;
+  async uploadProof(orderNo: string, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.uploadingOrder) return;
+
+    const error = await proofImageError(file);
+    if (error) {
+      this.toast.error(error);
+      return;
+    }
+    this.uploadingOrder = orderNo;
     this.cd.detectChanges();
+    this.walletFacade
+      .uploadDepositImages(orderNo, [file])
+      .pipe(
+        finalize(() => {
+          this.uploadingOrder = null;
+          this.cd.detectChanges();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.toast.success('Payment proof uploaded');
+          this.reload();
+        },
+        error: (err) => this.toast.error(err?.error?.message || 'Upload failed'),
+      });
   }
 
   copyAddressRecord(value: string | null | undefined) {
