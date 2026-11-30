@@ -1,162 +1,307 @@
-<div class="h-full p-3 tablet:p-6 text-[0.85rem] flex flex-col gap-y-4 overflow-auto">
+<div class="h-full p-6 text-[0.85rem] flex flex-col gap-y-2 overflow-auto">
   <!-- CREATION STATUS -->
   <div
     *ngIf="busy()"
-    class="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-5 py-4 text-blue-700"
+    class="w-full bg-blue-50 border border-blue-300 text-blue-800 px-4 py-2 rounded-md flex items-center gap-3"
   >
     <i class="fa-solid fa-spinner fa-spin"></i>
-    <div>
-      <p class="font-medium">
+    <p>
+      <span class="font-medium">
         {{
           creation.order()?.status === 'REVIEW_REQUIRED'
-            ? 'Your card is being verified'
-            : 'Your card is being created'
+            ? 'Your card is being verified.'
+            : 'Your card is being created.'
         }}
-      </p>
-      <p class="text-xs mt-1">You can leave this page. The card will appear in your card list.</p>
-    </div>
+      </span>
+      You can leave this page, the card will appear in your card list.
+    </p>
   </div>
 
   <ng-container *ngIf="!busy() && creation.order() as order">
     <div
       *ngIf="order.status === 'SUCCEEDED'"
-      class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-green-700"
+      class="w-full bg-green-50 border border-green-300 text-green-800 px-4 py-2 rounded-md flex items-center gap-3"
     >
-      <span><i class="fa-solid fa-circle-check mr-2"></i>Your card is ready.</span>
-      <a routerLink="/home/inquiry_card" class="font-medium underline">View my cards</a>
+      <i class="fa-solid fa-circle-check"></i>
+      <p>
+        <span class="font-medium">Your card is ready.</span>
+        <a routerLink="/home/inquiry_card" class="ml-2 underline">View my cards</a>
+      </p>
     </div>
 
     <div
       *ngIf="order.status === 'FAILED'"
-      class="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-red-700"
+      class="w-full bg-red-50 border border-red-300 text-red-800 px-4 py-2 rounded-md flex items-center gap-3"
     >
-      <i class="fa-solid fa-circle-xmark mr-2"></i>The card could not be created.
-      {{ order.total_debit | number: '1.2-2' }} USD was returned to your wallet.
+      <i class="fa-solid fa-circle-xmark"></i>
+      <p>
+        <span class="font-medium">The card could not be created.</span>
+        {{ order.total_debit | number: '1.2-2' }} USD was returned to your wallet.
+      </p>
     </div>
 
     <div
       *ngIf="order.status === 'PENDING' || order.status === 'REVIEW_REQUIRED'"
-      class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-yellow-300 bg-yellow-50 px-5 py-4 text-yellow-800"
+      class="w-full bg-yellow-50 border border-yellow-300 text-yellow-800 px-4 py-2 rounded-md flex items-center gap-3"
     >
-      <span>Your card is taking longer than usual. The amount stays on hold meanwhile.</span>
-      <button type="button" class="font-medium underline" (click)="creation.checkAgain()">
-        Check again
-      </button>
+      <i class="fa-solid fa-clock"></i>
+      <p>
+        Your card is taking longer than usual. The amount stays on hold meanwhile.
+        <button type="button" class="ml-2 underline" (click)="creation.checkAgain()">
+          Check again
+        </button>
+      </p>
     </div>
   </ng-container>
 
   <div
     *ngIf="creation.error() || configError()"
-    class="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-red-700"
+    class="w-full bg-red-50 border border-red-300 text-red-800 px-4 py-2 rounded-md flex items-center gap-3"
   >
-    {{ creation.error() || configError() }}
+    <i class="fa-solid fa-circle-xmark"></i>
+    <p>{{ creation.error() || configError() }}</p>
+  </div>
+
+  <!-- Requirements not met yet: the form is hidden -->
+  <ng-container *ngIf="onboarding() as status; else checking">
+    <div *ngIf="!status.can_apply_card" class="mx-auto my-6 w-full max-w-xl rounded-xl border border-gray-200 bg-white">
+      <div class="border-b border-gray-200 px-6 py-5 text-center">
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+          <i class="fa-solid fa-lock"></i>
+        </div>
+        <h2 class="text-lg font-bold text-gray-900">Complete these steps to apply for a card</h2>
+        <p class="mt-1 text-sm text-gray-500">
+          {{ !status.address_configured ? 'Please add your wallet address.' : 'Please complete your first deposit.' }}
+        </p>
+      </div>
+
+      <ol class="divide-y divide-gray-100">
+        <li class="flex items-center gap-4 px-6 py-4">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold" [ngClass]="status.address_configured ? 'bg-green-100 text-green-700' : 'bg-red-600 text-white'">
+            <i *ngIf="status.address_configured" class="fa-solid fa-check"></i>
+            <span *ngIf="!status.address_configured">1</span>
+          </span>
+          <div class="flex-1">
+            <p class="font-semibold text-gray-800">Add your wallet address</p>
+            <p class="text-xs text-gray-500">{{ status.address_configured ? 'Done' : 'Required before you can top up.' }}</p>
+          </div>
+          <button *ngIf="!status.address_configured" type="button" (click)="showAddressModal.set(true)" class="rounded-md bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600">
+            Add address
+          </button>
+        </li>
+
+        <li class="flex items-center gap-4 px-6 py-4">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold" [ngClass]="status.deposit_completed ? 'bg-green-100 text-green-700' : status.address_configured ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-400'">
+            <i *ngIf="status.deposit_completed" class="fa-solid fa-check"></i>
+            <span *ngIf="!status.deposit_completed">2</span>
+          </span>
+          <div class="flex-1">
+            <p class="font-semibold text-gray-800">Make your first deposit</p>
+            <p class="text-xs" [ngClass]="status.deposit_pending ? 'text-yellow-700' : 'text-gray-500'">
+              {{ status.deposit_completed ? 'Done' : status.deposit_pending ? 'Your deposit is waiting for admin approval.' : 'The deposit counts once it is approved.' }}
+            </p>
+          </div>
+          <button *ngIf="!status.deposit_completed" type="button" (click)="goToTopUp()" [disabled]="!status.address_configured" class="rounded-md bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-40">
+            Top up
+          </button>
+        </li>
+      </ol>
+
+      <div class="border-t border-gray-200 px-6 py-3 text-center">
+        <button type="button" (click)="loadOnboarding()" class="text-sm text-gray-600 hover:text-red-600">
+          <i class="fa-solid fa-rotate"></i> Check again
+        </button>
+      </div>
+    </div>
+
+    <ng-container *ngIf="status.can_apply_card">
+  <!-- PURPOSE -->
+  <div class="w-full shrink-0 rounded-xl bg-white border border-gray-200 flex flex-col">
+    <h2
+      class="px-5 py-4 border-b border-gray-200 flex items-center gap-3 text-base font-bold text-gray-900"
+    >
+      <span class="w-1 h-5 rounded-full bg-red-600"></span>
+      Choose your purpose and deck
+    </h2>
+
+    <div class="px-5 py-6 flex flex-col gap-3">
+      <div
+        class="w-full bg-yellow-50 border border-yellow-300 text-yellow-800 px-4 py-2 rounded-md flex items-start gap-2 text-sm"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="w-4 h-4 mt-[2px] flex-shrink-0 text-yellow-600"
+          fill="currentColor"
+          viewBox="0 0 20 20"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l6.516 11.59c.75 1.334-.213 2.996-1.742 2.996H3.483c-1.53 0-2.492-1.662-1.743-2.996l6.516-11.59zM11 14a1 1 0 10-2 0 1 1 0 002 0zm-1-7a1 1 0 00-.993.883L9 8v3a1 1 0 001.993.117L11 11V8a1 1 0 00-1-1z"
+            clip-rule="evenodd"
+          />
+        </svg>
+
+        <p>
+          Starting <span class="font-medium">October 27, 2025</span>, a new exclusive Facebook ad
+          segment will be launched: For example, the building address set in your Facebook account
+          or ad platform must be in the United States.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- COSTS -->
+  <div class="w-full shrink-0 rounded-xl bg-white border border-gray-200 flex flex-col">
+    <h2
+      class="px-5 py-4 border-b border-gray-200 flex items-center gap-3 text-base font-bold text-gray-900"
+    >
+      <span class="w-1 h-5 rounded-full bg-red-600"></span>
+      Costs and Quantities
+    </h2>
+
+    <div class="px-5 py-6 flex flex-col gap-5 text-[0.85rem]">
+      <div class="flex items-center gap-x-10 gap-y-3 flex-wrap">
+        <div class="flex items-center gap-4">
+          <span class="font-semibold text-gray-700">Recharge amount</span>
+
+          <div
+            class="flex border rounded-md overflow-hidden"
+            [ngClass]="amountError() ? 'border-red-500' : 'border-gray-300'"
+          >
+            <input
+              type="number"
+              step="0.01"
+              [min]="config()?.min_amount ?? 10"
+              [value]="amount()"
+              [disabled]="busy()"
+              (input)="amount.set($any($event.target).valueAsNumber || 0)"
+              class="w-28 px-3 py-1.5 text-base font-semibold text-gray-900 outline-none"
+            />
+
+            <div
+              class="px-3 flex items-center border-l border-gray-300 bg-gray-50 font-medium text-gray-600"
+            >
+              USD
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p *ngIf="amountError()" class="text-xs text-red-500 -mt-3">{{ amountError() }}</p>
+
+      <div
+        class="grid grid-cols-2 laptop:grid-cols-4 rounded-lg border border-gray-200 overflow-hidden"
+      >
+        <div class="px-5 py-3.5">
+          <p class="text-xs text-gray-500">Wallet balance</p>
+          <p class="mt-1 text-lg font-semibold text-gray-900 tabular-nums">
+            {{ config()?.available_balance ?? 0 | number: '1.2-2' }}
+            <span class="text-xs font-medium">USD</span>
+          </p>
+        </div>
+        <div class="px-5 py-3.5">
+          <p class="text-xs text-gray-500">Recharge amount</p>
+          <p class="mt-1 text-lg font-semibold text-gray-900 tabular-nums">
+            {{ amount() | number: '1.2-2' }} <span class="text-xs font-medium">USD</span>
+          </p>
+        </div>
+        <div class="px-5 py-3.5">
+          <p class="text-xs text-gray-500">Creation fee</p>
+          <p class="mt-1 text-lg font-semibold text-gray-900 tabular-nums">
+            {{ config()?.creation_fee ?? 1 | number: '1.2-2' }}
+            <span class="text-xs font-medium">USD</span>
+          </p>
+        </div>
+        <div class="px-5 py-3.5 bg-red-50">
+          <p class="text-xs text-gray-500">Total to pay</p>
+          <p class="mt-1 text-xl font-bold text-red-600 tabular-nums">
+            {{ total() | number: '1.2-2' }} <span class="text-xs font-medium">USD</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-6">
+        <span class="font-semibold text-gray-700 w-[80px]">Remark</span>
+
+        <textarea
+          placeholder="Please enter a note."
+          maxlength="255"
+          rows="2"
+          [value]="remark()"
+          [disabled]="busy()"
+          (input)="remark.set($any($event.target).value)"
+          class="flex-1 min-w-0 border border-gray-300 rounded-md px-3 py-2 outline-none resize-none focus:border-gray-400"
+        ></textarea>
+      </div>
+    </div>
   </div>
 
   <!-- CARD INFORMATION -->
-  <div class="w-full rounded-xl bg-white border border-gray-200">
-    <div class="px-5 py-4 border-b border-gray-200 font-semibold text-gray-700">
+  <div class="w-full shrink-0 rounded-xl bg-white border border-gray-200 flex flex-col">
+    <h2
+      class="px-5 py-4 border-b border-gray-200 flex items-center gap-3 text-base font-bold text-gray-900"
+    >
+      <span class="w-1 h-5 rounded-full bg-red-600"></span>
       Card information
-    </div>
+    </h2>
 
-    <div class="grid grid-cols-1 tablet:grid-cols-2 gap-5 px-5 py-6">
-      <label class="flex flex-col gap-1.5">
-        <span class="text-xs font-medium text-gray-500">Card name</span>
+    <div class="px-5 py-6 grid grid-cols-1 tablet:grid-cols-2 gap-x-5 gap-y-4">
+      <div class="flex flex-col gap-1.5">
+        <label for="card-name" class="font-semibold text-gray-700">Card name</label>
         <input
+          id="card-name"
           type="text"
           maxlength="100"
           placeholder="e.g. My Business Card"
           [value]="cardName()"
           [disabled]="busy()"
           (input)="cardName.set($any($event.target).value)"
-          class="h-10 px-3 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:border-gray-400"
+          class="h-9 px-3 border border-gray-300 rounded-md outline-none focus:border-gray-400"
         />
-      </label>
+      </div>
 
-      <label class="flex flex-col gap-1.5">
-        <span class="text-xs font-medium text-gray-500">Cardholder's full name</span>
+      <div class="flex flex-col gap-1.5">
+        <label for="holder-name" class="font-semibold text-gray-700">Cardholder's full name</label>
         <input
+          id="holder-name"
           type="text"
           maxlength="100"
           placeholder="e.g. JACK LACZ"
           [value]="holderName()"
           [disabled]="busy()"
           (input)="holderName.set($any($event.target).value)"
-          class="h-10 px-3 rounded-lg border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:border-gray-400"
+          class="h-9 px-3 border border-gray-300 rounded-md outline-none focus:border-gray-400"
         />
-      </label>
-
-      <label class="flex flex-col gap-1.5 tablet:col-span-2">
-        <span class="text-xs font-medium text-gray-500">Remark</span>
-        <textarea
-          rows="2"
-          maxlength="255"
-          placeholder="Please enter a note."
-          [value]="remark()"
-          [disabled]="busy()"
-          (input)="remark.set($any($event.target).value)"
-          class="px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 text-sm resize-none focus:outline-none focus:border-gray-400"
-        ></textarea>
-      </label>
-    </div>
-  </div>
-
-  <!-- COSTS -->
-  <div class="w-full rounded-xl bg-white border border-gray-200">
-    <div class="px-5 py-4 border-b border-gray-200 font-semibold text-gray-700">Costs</div>
-
-    <div class="flex flex-col gap-3 px-5 py-6 max-w-xl">
-      <div class="flex justify-between">
-        <span class="text-gray-600">Wallet balance</span>
-        <span>{{ config()?.available_balance ?? 0 | number: '1.2-2' }} USD</span>
       </div>
-
-      <div class="flex justify-between items-center gap-4">
-        <span class="text-gray-600">Recharge amount</span>
-        <div
-          class="flex border border-gray-300 rounded-md overflow-hidden"
-          [class.border-red-500]="amountError()"
-        >
-          <input
-            type="number"
-            step="0.01"
-            [min]="config()?.min_amount ?? 10"
-            [value]="amount()"
-            [disabled]="busy()"
-            (input)="amount.set($any($event.target).valueAsNumber || 0)"
-            class="w-28 px-3 py-1 text-right outline-none"
-          />
-          <div class="px-3 flex items-center border-l border-gray-300 text-gray-500">USD</div>
-        </div>
-      </div>
-      <span *ngIf="amountError()" class="text-xs text-red-500 text-right">{{ amountError() }}</span>
-
-      <div class="flex justify-between">
-        <span class="text-gray-600">Creation fee</span>
-        <span>{{ config()?.creation_fee ?? 0 | number: '1.2-2' }} USD</span>
-      </div>
-
-      <div class="flex justify-between border-t border-gray-200 pt-3 font-semibold">
-        <span>Total</span>
-        <span>{{ total() | number: '1.2-2' }} USD</span>
-      </div>
-
-      <p
-        *ngIf="config() && !config()!.can_create && !busy() && !amountError()"
-        class="text-xs text-yellow-700"
-      >
-        Card creation is not available right now. You may have another card being created.
-      </p>
     </div>
   </div>
 
   <div class="w-full flex justify-center">
     <button
       type="button"
-      [disabled]="!canSubmit()"
+      [disabled]="busy()"
       (click)="onSubmit()"
-      class="h-9 px-4 bg-red-600 text-white text-sm rounded hover:bg-red-700 transition disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed"
+      class="h-10 px-8 bg-red-600 text-white text-sm font-semibold rounded hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {{ busy() ? 'Processing...' : 'Confirm' }}
     </button>
   </div>
+    </ng-container>
+  </ng-container>
+
+  <ng-template #checking>
+    <div class="py-16 text-center text-sm text-gray-500">
+      <ng-container *ngIf="onboardingError(); else spinner">
+        <p class="text-red-600">{{ onboardingError() }}</p>
+        <button type="button" (click)="loadOnboarding()" class="mt-3 underline">Try again</button>
+      </ng-container>
+      <ng-template #spinner><i class="fa-solid fa-spinner fa-spin"></i> Checking your account...</ng-template>
+    </div>
+  </ng-template>
+
+  <app-external-address-modal
+    *ngIf="showAddressModal()"
+    (created)="onAddressSaved()"
+    (cancelled)="showAddressModal.set(false)"
+  ></app-external-address-modal>
 </div>

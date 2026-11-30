@@ -129,132 +129,76 @@
     </form>
   }
 
-  <div class="rounded-base border border-default bg-neutral-primary">
-    <div
-      class="flex items-center justify-between px-4 py-2 bg-neutral-secondary-soft border-b border-default"
-    >
-      <div class="text-sm text-heading space-x-1 font-bold text-black">
-        <label>Widthdrawl History</label>
-      </div>
+  <div class="rounded-base border border-default bg-white">
+    <div class="border-b border-default px-4 py-3">
+      <h3 class="text-base font-bold text-gray-900">Withdrawal history</h3>
     </div>
 
     <div class="overflow-x-auto">
-      <form [formGroup]="form">
-        <table class="w-full text-sm text-left border-collapse border border-default">
-          <!-- HEADER -->
-          <thead class="bg-gray-100 border-b border-default text-xs">
-            <tr class="text-center">
-              <th class="p-3 border-r border-default">Order No</th>
-              <th class="p-3 border-r border-default">Currency</th>
-              <th class="p-3 border-r border-default">Network</th>
-              <th class="p-3 border-r border-default">To Address</th>
-              <th class="p-3 border-r border-default">Amount</th>
-              <th class="p-3 border-r border-default">Status</th>
-              <th class="p-3 border-r border-default">Created At</th>
-            </tr>
-          </thead>
-
-          <!-- BODY -->
-          <tbody formArrayName="transferRows">
-            <tr
-              *ngFor="let row of transferRows.controls; let i = index"
-              [formGroupName]="i"
-              class="border-b border-default hover:bg-gray-50 text-center text-xs"
-            >
-              <!-- Order No -->
-              <td class="px-4 py-3 border-r border-default font-medium">
-                {{ row.get('order_no')?.value }}
-              </td>
-
-              <!-- Currency -->
+      <table class="w-full text-sm text-left border-collapse border border-default">
+        <thead class="bg-gray-100 border-b border-default text-xs">
+          <tr class="text-center">
+            <th class="p-3 border-r border-default">Order no</th>
+            <th class="p-3 border-r border-default">Currency</th>
+            <th class="p-3 border-r border-default">Network</th>
+            <th class="p-3 border-r border-default">To address</th>
+            <th class="p-3 border-r border-default">Amount</th>
+            <th class="p-3 border-r border-default">Status</th>
+            <th class="p-3 border-r border-default">Admin note</th>
+            <th class="p-3 border-r border-default">Created at</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (control of transferRows.controls; track control) {
+            @let row = control.value;
+            <tr class="border-b border-default hover:bg-gray-50 text-center text-xs">
+              <td class="px-4 py-3 border-r border-default font-medium">{{ row.order_no }}</td>
               <td class="px-4 py-3 border-r border-default">
-                <span class="px-2 py-1 text-xs bg-blue-100 text-blue-600 rounded">
-                  {{ row.get('currency')?.value }}
-                </span>
+                <span class="rounded bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-700">{{ row.currency }}</span>
               </td>
-
-              <!-- Network -->
-              <td
-                class="px-4 py-3 border-r border-default"
-                [ngClass]="{
-                  'text-yellow-600 bg-yellow-100':
-                    row.get('network')?.value === 'Tron (TRC20)' ||
-                    row.get('network')?.value === 'TRC20',
-                  'text-green-600 bg-green-100':
-                    row.get('network')?.value === 'ETH (ERC20)' ||
-                    row.get('network')?.value === 'ERC20',
-                }"
-              >
-                <span class="px-2 py-1 text-xs rounded">
-                  {{ row.get('network')?.value }}
-                </span>
-              </td>
-
-              <!-- To Address -->
-              <td class="px-4 py-3 border-r border-default max-w-[150px]">
-                <div class="group relative flex items-center gap-2">
-                  <!-- TEXT -->
-                  <span class="truncate max-w-[120px]">
-                    {{ row.get('to_address')?.value }}
-                  </span>
-
-                  <!-- COPY ICON -->
-                  <i
-                    class="fa fa-copy text-gray-400 cursor-pointer opacity-0 group-hover:opacity-100 transition"
-                    (click)="
-                      copyAddressRecord(row.get('to_address')?.value); $event.stopPropagation()
-                    "
-                  ></i>
-
-                  <!-- TOOLTIP -->
-                  <span
-                    class="absolute -top-6 right-0 text-xs bg-black text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition"
-                  >
-                    Copy
-                  </span>
-                </div>
-              </td>
-
-              <!-- Amount -->
               <td class="px-4 py-3 border-r border-default">
-                <span class="px-2 py-1 text-xs bg-green-100 text-green-600 rounded">
-                  {{ row.get('amount')?.value }}
-                </span>
+                <span class="rounded bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">{{ row.network }}</span>
               </td>
-
-              <!-- Status -->
+              <td class="px-4 py-3 border-r border-default">
+                <button type="button" (click)="copyAddressRecord(row.to_address)" [title]="row.to_address" class="inline-flex max-w-[180px] items-center gap-2 hover:text-red-600">
+                  <span class="truncate font-mono">{{ row.to_address }}</span>
+                  <i class="fa fa-copy text-gray-400"></i>
+                </button>
+              </td>
+              <td class="px-4 py-3 border-r border-default whitespace-nowrap text-sm font-bold text-gray-800">{{ row.amount | number: '1.2-6' }}</td>
               <td class="px-4 py-3 border-r border-default">
                 <span
-                  class="px-2 py-1 text-xs rounded"
+                  class="whitespace-nowrap rounded px-2 py-1 text-xs font-semibold"
                   [ngClass]="{
-                    'bg-yellow-100 text-yellow-600': row.get('status')?.value === 'PENDING_ADMIN',
-                    'bg-green-100 text-green-600': row.get('status')?.value === 'SUCCESS',
-                    'bg-red-100 text-red-600': row.get('status')?.value === 'FAILED',
-                    'bg-gray-100 text-gray-600': row.get('status')?.value === 'EXPIRED',
-                    'bg-blue-100 text-blue-600': row.get('status')?.value === 'PENDING_OTP',
+                    'bg-yellow-100 text-yellow-700': row.status === 'PENDING' || row.status === 'PENDING_ADMIN',
+                    'bg-blue-100 text-blue-700': row.status === 'PENDING_OTP',
+                    'bg-green-100 text-green-700': row.status === 'SUCCESS',
+                    'bg-red-100 text-red-700': row.status === 'FAILED',
+                    'bg-gray-100 text-gray-600': row.status === 'EXPIRED',
                   }"
                 >
-                  {{ row.get('status')?.value }}
+                  {{ row.status?.replace('_', ' ') }}
                 </span>
               </td>
-
-              <!-- Created At -->
-              <td class="px-4 py-3 border-r border-default">
-                {{ row.get('created_at')?.value | date: 'dd/MM/yyyy HH:mm' }}
-              </td>
+              <td class="px-4 py-3 border-r border-default">{{ row.admin_note || '-' }}</td>
+              <td class="whitespace-nowrap px-4 py-3">{{ row.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
             </tr>
-          </tbody>
-        </table>
-      </form>
-      @if (isPagination) {
-        <app-pagination
-          [page]="transferPage"
-          [pageSize]="transferPageSize"
-          [totalItems]="transferTotalItems"
-          (pageChange)="onTransferPageChange($event)"
-          (pageSizeChange)="onTransferPageSizeChange($event)"
-        />
-      }
+          } @empty {
+            <tr>
+              <td colspan="8" class="p-8 text-center text-gray-400">No records found</td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
+    @if (isPagination) {
+      <app-pagination
+        [page]="transferPage"
+        [pageSize]="transferPageSize"
+        [totalItems]="transferTotalItems"
+        (pageChange)="onTransferPageChange($event)"
+        (pageSizeChange)="onTransferPageSizeChange($event)"
+      />
+    }
   </div>
 </div>

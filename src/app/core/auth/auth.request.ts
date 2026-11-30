@@ -3,6 +3,18 @@ export interface SigninRequest {
   password: string | undefined;
 }
 
+export interface UserSigninRequest {
+  username: string;
+  password: string;
+  otp: string;
+}
+
+export interface LoginOtpSentResponse {
+  masked_recipient: string;
+  ttl_seconds: number;
+  cooldown_seconds: number;
+}
+
 export interface AdminSigninRequest {
   username: string;
   password: string;

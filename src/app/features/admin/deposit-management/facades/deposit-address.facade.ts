@@ -8,6 +8,14 @@ import { CreateDepositAddressRequest } from '../type/deposit-management.type';
 export class DepositAdressFacade {
   private depositAdressService = inject(DepositAddressService);
 
+  getDepositAddresses() {
+    return this.depositAdressService.getDepositAddresses();
+  }
+
+  deleteDepositAddress(id: number) {
+    return this.depositAdressService.deleteDepositAddress(id);
+  }
+
   createDepositAddress(request: CreateDepositAddressRequest) {
     return this.depositAdressService.createDepositAddress(request);
   }

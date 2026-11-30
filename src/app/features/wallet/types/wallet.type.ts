@@ -1,5 +1,5 @@
 export interface DepositConfigResponse {
-  balance: number;
+  available_balance: number;
   fee_percent: number;
   min_amount: number;
   max_amount: number;
@@ -23,14 +23,12 @@ export interface CreateWalletExternalAddressRequest {
   address: string;
 }
 
+// Currency, network and addresses come from the wallet address the user configured.
 export interface DepositPreviewRequest {
-  currency: Stablecoin;
   amount: number;
-  network: string;
 }
 
 export interface DepositPreviewResponse {
-  payee_name: string;
   network: string;
   address: string;
   amount: number;
@@ -40,8 +38,6 @@ export interface DepositPreviewResponse {
 }
 
 export interface CreateDepositOrderRequest {
-  currency: Stablecoin;
-  network: string;
   amount: number;
 }
 
@@ -93,9 +89,6 @@ export interface CreateWithdrawOrderResponse {
 }
 
 export interface CreateWithdrawOrderRequest {
-  currency: Stablecoin;
-  network: string;
-  to_address: string;
   amount: number;
 }
 
@@ -164,5 +157,15 @@ export interface WithdrawSummaryResponse {
   wallet_id: number;
   balance: string;
   minimum_withdrawal_amount: string;
-  currency: Stablecoin;
+  withdraw_currency: Stablecoin | null;
+  network: string | null;
+  address: string | null;
+}
+
+/** What the user still has to do before applying for a card. */
+export interface WalletOnboardingResponse {
+  address_configured: boolean;
+  deposit_completed: boolean;
+  deposit_pending: boolean;
+  can_apply_card: boolean;
 }

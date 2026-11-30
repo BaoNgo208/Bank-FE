@@ -63,7 +63,10 @@ export interface InfiniCardPageResponse {
 // ===== Top-up / withdraw =====
 export type InfiniFundingAction = 'topup' | 'withdraw';
 
-export const INFINI_FUNDING_MIN_AMOUNT = 10;
+export const INFINI_TOP_UP_MIN = 10;
+export const INFINI_WITHDRAW_MIN = 0.01;
+/** Balance that must stay on the card after a withdrawal. */
+export const INFINI_MIN_CARD_BALANCE = 1;
 
 export interface InfiniFundingRequest {
   requestId: string;
@@ -77,4 +80,103 @@ export interface InfiniFundingResponse {
   card_id: number;
   amount: number;
   card_balance: number | null;
+  failure_reason?: 'TOP_UP_TOO_SMALL' | 'WITHDRAW_COOLDOWN' | null;
+}
+
+// ===== Search and history =====
+export interface InfiniCardFilters {
+  cardNumber?: string;
+  cardName?: string;
+  status?: CardStatus;
+  fromTime?: string;
+  toTime?: string;
+}
+
+export type InfiniFundingType = 'TOP_UP' | 'REDEEM';
+
+export interface InfiniFundingHistoryFilters {
+  last4?: string;
+  type?: InfiniFundingType;
+  status?: InfiniOrderStatus;
+  fromTime?: string;
+  toTime?: string;
+}
+
+export interface InfiniFundingHistoryItem {
+  request_id: string;
+  type: InfiniFundingType;
+  status: InfiniOrderStatus;
+  amount: number;
+  card_id: number;
+  card_name: string | null;
+  masked_card: string;
+  failure_reason: string | null;
+  created_at: string;
+}
+
+export interface InfiniFundingHistoryPage {
+  items: InfiniFundingHistoryItem[];
+  page: number;
+  size: number;
+  total_size: number;
+  has_next: boolean;
+}
+
+// ===== Transactions (values follow the Infini webhook docs) =====
+export const INFINI_TRANSACTION_TYPES = [
+  'consume',
+  'refund',
+  'reversal',
+  'clearing',
+  'top_up',
+  'redeem',
+  'apply_card',
+] as const;
+
+export const INFINI_TRANSACTION_STATUSES = [
+  'pending',
+  'authorized',
+  'completed',
+  'failed',
+] as const;
+
+export interface InfiniTransactionFilters {
+  last4?: string;
+  merchant?: string;
+  type?: string;
+  status?: string;
+  fromTime?: string;
+  toTime?: string;
+}
+
+export interface InfiniTransaction {
+  id: number;
+  card_id: number;
+  card_name: string | null;
+  masked_card: string;
+  type: string;
+  status: string;
+  amount: number;
+  fee: number | null;
+  currency: string | null;
+  merchant: string | null;
+  transaction_amount: number | null;
+  transaction_currency: string | null;
+  transaction_time: string | null;
+  settled_at: string | null;
+  user_id?: number;
+  username?: string;
+}
+
+export interface InfiniTransactionPage {
+  items: InfiniTransaction[];
+  page: number;
+  size: number;
+  total_size: number;
+  has_next: boolean;
+}
+
+export interface InfiniSyncResponse {
+  synced: number;
+  failed: number;
 }

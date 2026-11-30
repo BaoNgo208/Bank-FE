@@ -1,152 +1,129 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { FormArray, FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { CardTransactionService } from './services/card-transaction.service';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { ToastrService } from 'ngx-toastr';
+import { finalize } from 'rxjs';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { dateRangeValidator } from '../../utils/form-validator.util';
-import { CardTransactionStatus } from './types/type';
 import { toUtcEndOfDay, toUtcStartOfDay } from '../../utils/utc.util';
-import { ToastrService } from 'ngx-toastr';
+import { InfiniCardService } from '../wallet/services/infini-card.service';
+import {
+  INFINI_TRANSACTION_STATUSES,
+  INFINI_TRANSACTION_TYPES,
+  InfiniTransaction,
+  InfiniTransactionFilters,
+  InfiniTransactionPage,
+} from '../wallet/types/infini-card.type';
+import { TransactionTableComponent } from './components/transaction-table/transaction-table.component';
 
 @Component({
   selector: 'app-transaction-records-component',
   standalone: true,
-  imports: [ReactiveFormsModule, CommonModule, PaginationComponent],
+  imports: [ReactiveFormsModule, CommonModule, PaginationComponent, TransactionTableComponent],
   templateUrl: './card_transactions.component.html',
 })
 export class CardTransactionsComponent {
   private fb = inject(FormBuilder);
-  private cd = inject(ChangeDetectorRef);
-  private cardTransactionService = inject(CardTransactionService);
+  private cards = inject(InfiniCardService);
   private toast = inject(ToastrService);
+  private destroyRef = inject(DestroyRef);
 
-  transactionPage = 1;
-  transactionPageSize = 15;
-  transactionTotalItems = 0;
-  CardTransactionStatus = CardTransactionStatus;
-  isSearching = false;
+  syncing = signal(false);
 
-  form = this.fb.group({
-    rows: this.fb.array([]),
-  });
+  readonly types = INFINI_TRANSACTION_TYPES;
+  readonly statuses = INFINI_TRANSACTION_STATUSES;
+
+  rows = signal<InfiniTransaction[]>([]);
+  page = signal(1);
+  pageSize = signal(15);
+  totalItems = signal(0);
+
   searchForm = this.fb.group(
     {
-      slashTransactionId: [''],
-      merchantDescription: [''],
-      status: [null],
-      fromTime: [null],
-      toTime: [null],
+      last4: [''],
+      merchant: [''],
+      type: [null as string | null],
+      status: [null as string | null],
+      fromTime: [''],
+      toTime: [''],
     },
     { validators: dateRangeValidator },
   );
+  private filters: InfiniTransactionFilters = {};
 
-  get rows(): FormArray {
-    return this.form.get('rows') as FormArray;
-  }
-
-  ngOnInit() {
-    this.loadPage();
-  }
-
-  onTransactionPageChange(page: number): void {
-    this.transactionPage = page;
-    if (this.isSearching) {
-      this.onSearch();
-    } else {
-      this.loadPage();
-    }
-  }
-  onTransactionPageSizeChange(size: number): void {
-    this.transactionPageSize = size;
-    this.transactionPage = 1;
-    this.loadPage();
-  }
-
-  onSearchClick() {
-    this.transactionPage = 1;
-    this.onSearch();
+  label(value: string): string {
+    return value.replace(/_/g, ' ').toUpperCase();
   }
 
   onSearch() {
-    this.isSearching = true;
+    if (this.searchForm.invalid) return;
+    const f = this.searchForm.getRawValue();
+    this.filters = {
+      last4: f.last4?.trim() || undefined,
+      merchant: f.merchant?.trim() || undefined,
+      type: f.type ?? undefined,
+      status: f.status ?? undefined,
+      fromTime: toUtcStartOfDay(f.fromTime),
+      toTime: toUtcEndOfDay(f.toTime),
+    };
+    this.page.set(1);
+    this.load();
+  }
 
-    const f = this.searchForm.value;
+  onReset() {
+    this.searchForm.reset({ last4: '', merchant: '', fromTime: '', toTime: '' });
+    this.filters = {};
+    this.page.set(1);
+    this.load();
+  }
 
-    this.cardTransactionService
-      .getCardTransactions(this.transactionPage - 1, {
-        slashTransactionId: f.slashTransactionId ?? undefined,
-        merchantDescription: f.merchantDescription ?? undefined,
-        status: f.status ?? undefined,
-        fromTime: toUtcStartOfDay(f.fromTime),
-        toTime: toUtcEndOfDay(f.toTime),
-      })
+  onPageChange(page: number) {
+    this.page.set(page);
+    this.load();
+  }
+
+  private show(data: InfiniTransactionPage) {
+    this.rows.set(data.items);
+    this.totalItems.set(data.total_size);
+    this.pageSize.set(data.size);
+  }
+
+  ngOnInit() {
+    this.load();
+    this.sync(false);
+  }
+
+  /** Fetches new transactions, then reloads the table. */
+  sync(manual: boolean) {
+    if (this.syncing()) return;
+    this.syncing.set(true);
+    this.cards
+      .syncTransactions()
+      .pipe(
+        finalize(() => this.syncing.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (res) => {
-          this.updateTable(res.data.items);
-          this.transactionTotalItems = res.data.total_size;
-          this.cd.markForCheck();
+          if (res.data.synced > 0) this.load();
+          if (manual && res.data.failed > 0) {
+            this.toast.warning('Some cards could not be updated. Please try again later.');
+          }
+        },
+        error: (err) => {
+          if (manual) this.toast.error(err?.error?.message ?? 'Unable to update transactions');
         },
       });
   }
 
-  copyAddressRecord(value: string | null | undefined) {
-    if (!value) return;
-
-    navigator.clipboard.writeText(value);
-
-    this.toast.success('Copied to clipboard');
-  }
-
-  updateTable(orders: any[]) {
-    this.rows.clear();
-
-    orders.forEach((trans) => {
-      this.rows.push(
-        this.fb.group({
-          id: [trans.id],
-          currency: [trans.currency],
-          amount: [trans.amount],
-          merchant_description: [trans.merchant_description],
-          slash_transaction_id: [trans.slash_transaction_id],
-          status: [trans.status],
-          updated_at: [trans.updated_at],
-        }),
-      );
-    });
-
-    this.cd.detectChanges();
-  }
-
-  onReset() {
-    this.isSearching = false;
-
-    // 1. Reset form
-    this.searchForm.reset({
-      slashTransactionId: '',
-      merchantDescription: '',
-      status: null,
-      fromTime: null,
-      toTime: null,
-    });
-
-    // 2. Reset page về 1
-    this.transactionPage = 1;
-
-    // this.cd.detectChanges();
-    this.loadPage();
-  }
-
-  private loadPage(): void {
-    this.cardTransactionService.getCardTransactions(this.transactionPage - 1).subscribe((res) => {
-      const content = res.data.items;
-      const total = res.data.total_size;
-
-      this.transactionTotalItems = total;
-
-      this.rows.clear();
-      content.forEach((item: any) => this.rows.push(this.fb.group(item)));
-
-      this.cd.detectChanges();
-    });
+  private load() {
+    this.cards
+      .getTransactions(this.page() - 1, this.filters)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => this.show(res.data),
+        error: (err) => this.toast.error(err?.error?.message ?? 'Unable to load transactions'),
+      });
   }
 }

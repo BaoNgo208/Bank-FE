@@ -13,6 +13,14 @@ import {
 export class DepositAddressService extends BaseApiService {
   protected override resource = 'admin/deposit-addresses';
 
+  getDepositAddresses(): Observable<ApiResponse<DepositAddressResponse[]>> {
+    return this.get('');
+  }
+
+  deleteDepositAddress(id: number): Observable<ApiResponse<void>> {
+    return this.delete(`/${id}`);
+  }
+
   createDepositAddress(
     request: CreateDepositAddressRequest,
   ): Observable<ApiResponse<DepositAddressResponse>> {

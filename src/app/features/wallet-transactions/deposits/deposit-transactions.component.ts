@@ -141,7 +141,11 @@ export class DepositTransactionsComponent {
 
   onRechargePageChange(page: number): void {
     this.rechargePage = page;
-    this.loadRechargePage();
+    if (this.isSearching) {
+      this.onSearch();
+    } else {
+      this.loadRechargePage();
+    }
   }
   onRechargePageSizeChange(size: number): void {
     this.rechargePageSize = size;

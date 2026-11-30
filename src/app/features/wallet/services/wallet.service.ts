@@ -4,6 +4,7 @@ import {
   BalanceResponse,
   CreateWalletExternalAddressRequest,
   DashboardResponse,
+  WalletOnboardingResponse,
 } from '../types/wallet.type';
 import {
   CardCreationConfigResponse,
@@ -27,6 +28,10 @@ export class WalletService extends BaseApiService {
     request: CreateWalletExternalAddressRequest,
   ): Observable<ApiResponse<void>> {
     return this.post<ApiResponse<void>>('/external-address', request);
+  }
+
+  getOnboarding(): Observable<ApiResponse<WalletOnboardingResponse>> {
+    return this.get('/onboarding');
   }
 
   createCard(request: CreateInfiniCardRequest): Observable<ApiResponse<CardCreationResponse>> {

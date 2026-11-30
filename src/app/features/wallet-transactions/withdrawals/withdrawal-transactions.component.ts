@@ -51,6 +51,11 @@ export class WithdrawalTransactionComponent {
   }
 
   ngOnInit() {
+    this.reload();
+  }
+
+  /** Reloads the totals and the current page. */
+  reload() {
     this.withdrawalService.getWithdrawDashboard().subscribe({
       next: (res) => {
         this.dashboard.set({
@@ -78,6 +83,7 @@ export class WithdrawalTransactionComponent {
           to_address: [order.to_address],
           amount: [order.amount],
           status: [order.status],
+          admin_note: [order.admin_note],
           created_at: [order.created_at],
         }),
       );

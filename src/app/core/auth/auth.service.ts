@@ -2,7 +2,14 @@ import { HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { BaseApiService } from '../http/base-api.service';
 import { Observable } from 'rxjs';
-import { ApiResponse, ResetPasswordRequest, SigninRequest, SignupRequest } from './auth.request';
+import {
+  ApiResponse,
+  LoginOtpSentResponse,
+  ResetPasswordRequest,
+  SigninRequest,
+  SignupRequest,
+  UserSigninRequest,
+} from './auth.request';
 import { SigninResponse } from './auth.request';
 
 @Injectable({
@@ -11,8 +18,13 @@ import { SigninResponse } from './auth.request';
 export class AuthService extends BaseApiService {
   protected override resource = 'auth';
 
-  signIn(data: SigninRequest) {
+  signIn(data: UserSigninRequest) {
     return this.post<SigninResponse>(`/signin`, data);
+  }
+
+  /** Emails a sign-in code; the server sends it only if the password is correct. */
+  requestLoginOtp(data: SigninRequest): Observable<ApiResponse<LoginOtpSentResponse>> {
+    return this.post(`/request-login-otp`, data);
   }
 
   signup(data: SignupRequest): Observable<ApiResponse<any>> {

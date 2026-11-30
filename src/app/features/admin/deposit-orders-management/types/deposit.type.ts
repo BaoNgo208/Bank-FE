@@ -17,7 +17,8 @@ export interface DepositOrderListAdminResponse {
   amount: number;
   fee: number;
   expected_amount: number;
-  deposit_address: string;
+  source_address: string;
+  destination_address: string;
   status: DepositOrderStatus;
   admin_note: string | null;
   image_urls: string;

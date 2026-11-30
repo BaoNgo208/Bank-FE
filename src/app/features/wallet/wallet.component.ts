@@ -1,4 +1,5 @@
 import { Component, inject, signal, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CountUpDirective } from '../../utils/count-up.directive';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -40,6 +41,8 @@ import { ExternalAddressModalComponent } from './components/external-address-mod
 })
 export class WalletComponent {
   private toast = inject(ToastrService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private walletAccessService = inject(WalletAccessService);
 
   protected walletStore = inject(WalletStore);
@@ -57,7 +60,6 @@ export class WalletComponent {
   countdown = signal('60:00');
   private timer: any;
   private seconds = 3600;
-  selectedNetwork = 'TRC20';
   depositPreview = this.walletStore.depositPreview;
   proofFile: File | null = null;
   proofPreview: string | null = null;
@@ -69,7 +71,36 @@ export class WalletComponent {
 
   WithdrawOrderStatus = WithdrawOrderStatus;
 
+  @ViewChild(WithdrawalTransactionComponent)
+  withdrawalTransactions?: WithdrawalTransactionComponent;
+
+  /** Amount credited after the fee; the server calculates the final value. */
+  get receiveAmount(): number {
+    const fee = this.walletStore.depositConfig()?.fee_percent ?? 0;
+    return Math.max((this.amount || 0) * (1 - fee / 100), 0);
+  }
+
+  get amountError(): string {
+    const min = this.walletStore.depositConfig()?.min_amount ?? 0;
+    if (!this.amount || this.amount <= 0) return 'Enter an amount';
+    return this.amount < min ? `Minimum top up is ${min} USD` : '';
+  }
+
   ngOnInit() {
+    this.loadBalance();
+    if (this.route.snapshot.queryParamMap.get('action') === 'topup') {
+      this.router.navigate([], { queryParams: {}, replaceUrl: true });
+      this.openModal();
+    }
+  }
+
+  /** Reloads the balance and withdrawal history after a withdrawal changed them. */
+  onWithdrawalChanged() {
+    this.loadBalance();
+    this.withdrawalTransactions?.reload();
+  }
+
+  private loadBalance() {
     this.walletFacade.getBalance().subscribe({
       next: (res) => {
         this.walletBalance.set(res.data.wallet_balance);
@@ -108,11 +139,7 @@ export class WalletComponent {
     const file = this.proofFile;
 
     this.walletFacade
-      .createDepositOrder({
-        amount: this.amount,
-        currency: Stablecoin.USDT,
-        network: this.selectedNetwork,
-      })
+      .createDepositOrder({ amount: this.amount })
       .pipe(finalize(() => this.walletFacade.loading.set(false)))
       .subscribe({
         next: (res) => {
@@ -121,7 +148,7 @@ export class WalletComponent {
           this.walletStore.depositOrder.set(order);
 
           this.walletFacade.uploadDepositImages(order.order_no, [file]);
-          this.showPaymentModal = false;
+          this.closePaymentModal();
           this.showTopupModal = false;
 
           this.resetDepositForm();
@@ -135,14 +162,15 @@ export class WalletComponent {
 
   private resetDepositForm() {
     this.amount = 100;
-    this.selectedNetwork = 'TRC20';
     this.proofFile = null;
     this.proofPreview = null;
   }
   // ── Modal / payment ───────────────────────────────────────────────────
   copyAddress(): void {
     const preview = this.depositPreview();
-    if (preview) navigator.clipboard.writeText(preview.address);
+    if (!preview) return;
+    navigator.clipboard.writeText(preview.address);
+    this.toast.success('Address copied');
   }
 
   openModal(): void {
@@ -156,23 +184,12 @@ export class WalletComponent {
   }
 
   openPaymentModal(): void {
-    this.walletFacade.previewDeposit({
-      currency: Stablecoin.USDT,
-      amount: this.amount,
-      network: this.selectedNetwork,
-    });
-    this.seconds = 3600;
-    this.showPaymentModal = true;
-    this.startCountdown();
-  }
-
-  onNetworkChange(network: string) {
-    this.selectedNetwork = network;
-
-    this.walletFacade.previewDeposit({
-      currency: Stablecoin.USDT,
-      amount: this.amount,
-      network: this.selectedNetwork,
+    if (this.amountError) return;
+    this.walletFacade.previewDeposit({ amount: this.amount }, () => {
+      this.seconds = 3600;
+      this.countdown.set('60:00');
+      this.showPaymentModal = true;
+      this.startCountdown();
     });
   }
 

@@ -1,4 +1,4 @@
-import { CardBrand, CardStatus } from '../../../wallet/types/wallet.type';
+import { CardStatus } from '../../../wallet/types/wallet.type';
 
 export interface AdminCardPageResponse {
   items: AdminCardListResponse[];
@@ -13,11 +13,13 @@ export interface AdminCardListResponse {
   user_id: number;
   username: string;
   masked_card: string;
-  brand: CardBrand;
   name: string;
+  holder_name: string;
   note: string | null;
   currency: string;
   status: CardStatus;
-  remaining_amount: number | string;
+  locked_by: 'USER' | 'ACCOUNT' | 'ADMIN' | null;
+  remaining_amount: number;
+  locked_amount: number;
   created_at: string;
 }

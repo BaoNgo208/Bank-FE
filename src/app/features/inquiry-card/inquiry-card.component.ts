@@ -9,15 +9,19 @@ import {
   untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import Swal from 'sweetalert2';
-import { WalletFacade } from '../wallet/facades/wallet.facade';
 import { InfiniCardService } from '../wallet/services/infini-card.service';
 import { CardCreationStore } from '../wallet/stores/card-creation.store';
 import { InfiniCardResponse } from '../wallet/types/infini-card.type';
-import { CardStatus, DashboardResponse } from '../wallet/types/wallet.type';
+import { CardStatus } from '../wallet/types/wallet.type';
+import { CardDashboardResponse } from '../wallet/types/card.type';
+import { InfiniCardFilters } from '../wallet/types/infini-card.type';
+import { dateRangeValidator } from '../../utils/form-validator.util';
+import { toUtcEndOfDay, toUtcStartOfDay } from '../../utils/utc.util';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { ConfirmModalComponent } from '../../shared/components/confirm-modal/confirm-modal.component';
 import { LoadingOverlayComponent } from '../../shared/components/loading-overlay/loading-overlay.component';
@@ -33,6 +37,7 @@ import { CardSensitiveDetailResponse } from './types/type';
   standalone: true,
   imports: [
     CommonModule,
+    ReactiveFormsModule,
     PaginationComponent,
     TopUpModalComponent,
     WidthdrawlCardModalComponent,
@@ -43,7 +48,7 @@ import { CardSensitiveDetailResponse } from './types/type';
   templateUrl: './inquiry-card.component.html',
 })
 export class InquiryCardComponent {
-  private walletFacade = inject(WalletFacade);
+  private fb = inject(FormBuilder);
   private infiniCards = inject(InfiniCardService);
   private inquiryStore = inject(InquiryStore);
   private toast = inject(ToastrService);
@@ -62,8 +67,20 @@ export class InquiryCardComponent {
   loadingCards = signal(false);
   isLoading = signal(false);
 
-  dashboard = signal<DashboardResponse | null>(null);
-  cardBalance = signal(0);
+  dashboard = signal<CardDashboardResponse | null>(null);
+
+  searchForm = this.fb.group(
+    {
+      cardNumber: [''],
+      cardName: [''],
+      status: [null as CardStatus | null],
+      fromTime: [null as string | null],
+      toTime: [null as string | null],
+    },
+    { validators: dateRangeValidator },
+  );
+  // Kept apart from the form so that changing page uses the filters that were searched for.
+  private filters: InfiniCardFilters = {};
 
   openDropdownIndex = signal<number | null>(null);
   dropdownPosition = signal({ top: 0, left: 0 });
@@ -212,6 +229,27 @@ export class InquiryCardComponent {
       });
   }
 
+  onSearch() {
+    if (this.searchForm.invalid) return;
+    const f = this.searchForm.getRawValue();
+    this.filters = {
+      cardNumber: f.cardNumber?.trim() || undefined,
+      cardName: f.cardName?.trim() || undefined,
+      status: f.status ?? undefined,
+      fromTime: toUtcStartOfDay(f.fromTime),
+      toTime: toUtcEndOfDay(f.toTime),
+    };
+    this.cardPage.set(1);
+    this.loadCards();
+  }
+
+  onReset() {
+    this.searchForm.reset({ cardNumber: '', cardName: '' });
+    this.filters = {};
+    this.cardPage.set(1);
+    this.loadCards();
+  }
+
   onCardPageChange(page: number) {
     this.cardPage.set(page);
     this.loadCards();
@@ -221,7 +259,7 @@ export class InquiryCardComponent {
     this.loadingCards.set(true);
     this.openDropdownIndex.set(null);
     this.infiniCards
-      .getCards(this.cardPage() - 1)
+      .getCards(this.cardPage() - 1, this.filters)
       .pipe(
         finalize(() => this.loadingCards.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -237,14 +275,7 @@ export class InquiryCardComponent {
   }
 
   private loadSummary() {
-    this.walletFacade
-      .getBalance()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (res) => this.cardBalance.set(Number(res.data.card_balance)),
-        error: () => undefined,
-      });
-    this.walletFacade
+    this.infiniCards
       .getDashboard()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

@@ -1,14 +1,13 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ToastrService } from 'ngx-toastr';
-import { WalletCurrencySettingService } from './services/wallet-currency.service';
 import { CommonModule } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ToastrService } from 'ngx-toastr';
 import { finalize } from 'rxjs';
-import {
-  UpdateWalletCurrencySettingsRequest,
-  WalletCurrencySettingsResponse,
-} from './types/wallet-currency.type';
-import { Stablecoin } from '../../wallet/types/wallet.type';
+import Swal from 'sweetalert2';
+import { WalletCurrencySettingService } from './services/wallet-currency.service';
+import { UpdateWalletSettingsRequest, WalletSettings } from './types/wallet-currency.type';
+
+type Field = keyof UpdateWalletSettingsRequest;
 
 @Component({
   selector: 'app-wallet-currency-compnent',
@@ -17,167 +16,105 @@ import { Stablecoin } from '../../wallet/types/wallet.type';
 })
 export class WalletCurrencyComponent {
   private fb = inject(FormBuilder);
-  private cd = inject(ChangeDetectorRef);
   private toast = inject(ToastrService);
   private service = inject(WalletCurrencySettingService);
 
-  currencyPage = 1;
-  currencyPageSize = 10;
-  currencyTotalItems = 0;
+  readonly fields: { name: Field; label: string; unit: string; hint: string }[] = [
+    {
+      name: 'deposit_fee_percent',
+      label: 'Deposit fee',
+      unit: '%',
+      hint: 'Deducted from every approved deposit.',
+    },
+    {
+      name: 'min_deposit_amount',
+      label: 'Minimum deposit',
+      unit: 'USD',
+      hint: 'Smallest amount a user can top up.',
+    },
+    {
+      name: 'min_withdraw_amount',
+      label: 'Minimum withdrawal',
+      unit: 'USD',
+      hint: 'Smallest amount a user can withdraw from the wallet.',
+    },
+    {
+      name: 'min_card_funding_amount',
+      label: 'Minimum card funding',
+      unit: 'USD',
+      hint: 'Not used by Infini cards: their top up minimum is fixed at 10 USD.',
+    },
+  ];
 
-  openDropdownIndex: number | null = null;
-  dropdownPosition = { top: 0, left: 0 };
-
-  showUpdateModal = false;
-  updating = false;
-  selectedSettingId: number | null = null;
-  selectedRowIndex: number | null = null;
+  settings = signal<WalletSettings | null>(null);
+  loadError = signal<string | null>(null);
+  saving = signal(false);
 
   form = this.fb.group({
-    rows: this.fb.array([]),
+    deposit_fee_percent: [0, [Validators.required, Validators.min(0), Validators.max(99.99)]],
+    min_deposit_amount: [0, [Validators.required, Validators.min(0.000001)]],
+    min_withdraw_amount: [0, [Validators.required, Validators.min(0.000001)]],
+    min_card_funding_amount: [0, [Validators.required, Validators.min(0.000001)]],
   });
-
-  updateForm = this.fb.group({
-    currency: ['', Validators.required],
-    deposit_fee_percent: ['', [Validators.required, Validators.min(0)]],
-    min_deposit_amount: ['', [Validators.required, Validators.min(0.000001)]],
-    min_withdraw_amount: ['', [Validators.required, Validators.min(0.000001)]],
-    min_card_funding_amount: ['', [Validators.required, Validators.min(0.000001)]],
-  });
-
-  get rows(): FormArray {
-    return this.form.get('rows') as FormArray;
-  }
 
   ngOnInit() {
-    this.service.getAllSettings().subscribe({
-      next: (res) => {
-        const content = res.data;
+    this.load();
+  }
 
-        content.forEach((item: WalletCurrencySettingsResponse) => {
-          this.rows.push(this.fb.group(item));
-        });
-
-        this.cd.detectChanges();
-      },
-      error: (err) => {
-        this.toast.error(err?.error?.message);
-      },
+  load() {
+    this.loadError.set(null);
+    this.service.getSettings().subscribe({
+      next: (res) => this.show(res.data),
+      error: (err) => this.loadError.set(err?.error?.message ?? 'Unable to load the settings.'),
     });
   }
 
-  toggleDropdown(i: number, event: MouseEvent) {
-    event.stopPropagation();
-
-    if (this.openDropdownIndex === i) {
-      this.openDropdownIndex = null;
-      return;
-    }
-
-    const btn = event.currentTarget as HTMLElement;
-    const rect = btn.getBoundingClientRect();
-
-    const dropdownWidth = 240;
-    const dropdownHeight = 80;
-
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-
-    const top =
-      spaceBelow < dropdownHeight && spaceAbove > spaceBelow
-        ? rect.top - dropdownHeight
-        : rect.bottom;
-
-    this.dropdownPosition = {
-      top,
-      left: rect.right - dropdownWidth,
-    };
-
-    this.openDropdownIndex = i;
+  reset() {
+    const current = this.settings();
+    if (current) this.show(current);
   }
 
-  openUpdateModal() {
-    const index = this.openDropdownIndex;
+  isInvalid(name: Field): boolean {
+    const control = this.form.controls[name];
+    return control.invalid && (control.dirty || control.touched);
+  }
 
-    if (index === null || index === undefined) return;
-
-    const row = this.rows.at(index);
-    const value = row.getRawValue() as WalletCurrencySettingsResponse;
-
-    this.selectedSettingId = value.id;
-    this.selectedRowIndex = index;
-
-    this.updateForm.patchValue({
-      currency: value.currency,
-      deposit_fee_percent: value.deposit_fee_percent,
-      min_deposit_amount: value.min_deposit_amount,
-      min_withdraw_amount: value.min_withdraw_amount,
-      min_card_funding_amount: value.min_card_funding_amount,
+  async save() {
+    if (this.form.invalid || this.saving()) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    // These values change what every user pays.
+    const answer = await Swal.fire({
+      icon: 'warning',
+      title: 'Save wallet settings?',
+      text: 'The new fee and limits apply to all users immediately.',
+      showCancelButton: true,
+      confirmButtonText: 'Save',
+      confirmButtonColor: '#dc2626',
     });
+    if (!answer.isConfirmed) return;
 
-    this.showUpdateModal = true;
-    this.openDropdownIndex = null;
-  }
-
-  closeUpdateModal() {
-    if (this.updating) return;
-
-    this.showUpdateModal = false;
-    this.selectedSettingId = null;
-    this.selectedRowIndex = null;
-    this.updateForm.reset();
-  }
-
-  submitUpdate() {
-    if (this.updateForm.invalid) {
-      this.updateForm.markAllAsTouched();
-      return;
-    }
-
-    if (this.selectedSettingId === null || this.selectedRowIndex === null) return;
-
-    const raw = this.updateForm.getRawValue();
-
-    const payload: UpdateWalletCurrencySettingsRequest = {
-      currency: raw.currency as Stablecoin,
-      deposit_fee_percent: String(raw.deposit_fee_percent),
-      min_deposit_amount: String(raw.min_deposit_amount),
-      min_withdraw_amount: String(raw.min_withdraw_amount),
-      min_card_funding_amount: String(raw.min_card_funding_amount),
-    };
-
-    this.updating = true;
-
+    this.saving.set(true);
     this.service
-      .updateSettings(this.selectedSettingId, payload)
-      .pipe(finalize(() => (this.updating = false)))
+      .updateSettings(this.form.getRawValue() as UpdateWalletSettingsRequest)
+      .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (res) => {
-          const index = this.selectedRowIndex;
-
-          if (index === null) return;
-
-          this.rows.at(index).patchValue(res.data, { emitEvent: false });
-
-          this.showUpdateModal = false;
-          this.selectedSettingId = null;
-          this.selectedRowIndex = null;
-          this.updateForm.reset();
-
-          this.cd.detectChanges();
-
-          setTimeout(() => {
-            this.toast.success('Update wallet currency setting successfully');
-          });
+          this.show(res.data);
+          this.toast.success('Wallet settings saved');
         },
-        error: (err) => {
-          this.toast.error(err?.error?.message || 'Update failed');
-        },
+        error: (err) => this.toast.error(err?.error?.message || 'Update failed'),
       });
   }
 
-  isInvalid(controlName: string): boolean {
-    const control = this.updateForm.get(controlName);
-    return !!control && control.invalid && (control.dirty || control.touched);
+  private show(data: WalletSettings) {
+    this.settings.set(data);
+    this.form.reset({
+      deposit_fee_percent: data.deposit_fee_percent,
+      min_deposit_amount: data.min_deposit_amount,
+      min_withdraw_amount: data.min_withdraw_amount,
+      min_card_funding_amount: data.min_card_funding_amount,
+    });
   }
 }
