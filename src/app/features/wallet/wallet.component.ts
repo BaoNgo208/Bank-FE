@@ -1,4 +1,5 @@
 import { Component, inject, signal, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CountUpDirective } from '../../utils/count-up.directive';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -40,6 +41,8 @@ import { ExternalAddressModalComponent } from './components/external-address-mod
 })
 export class WalletComponent {
   private toast = inject(ToastrService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private walletAccessService = inject(WalletAccessService);
 
   protected walletStore = inject(WalletStore);
@@ -85,6 +88,10 @@ export class WalletComponent {
 
   ngOnInit() {
     this.loadBalance();
+    if (this.route.snapshot.queryParamMap.get('action') === 'topup') {
+      this.router.navigate([], { queryParams: {}, replaceUrl: true });
+      this.openModal();
+    }
   }
 
   /** Reloads the balance and withdrawal history after a withdrawal changed them. */

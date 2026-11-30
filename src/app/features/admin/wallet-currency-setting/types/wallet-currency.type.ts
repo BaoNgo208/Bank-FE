@@ -1,22 +1,11 @@
-import { Stablecoin } from '../../../wallet/types/wallet.type';
-
-export interface WalletCurrencySettingsResponse {
+/** The single set of wallet fees and limits (GET/PUT admin/wallet-settings). */
+export interface WalletSettings {
   id: number;
-  currency: Stablecoin;
-
-  deposit_fee_percent: string;
-  min_deposit_amount: string;
-  min_withdraw_amount: string;
-  min_card_funding_amount: string;
-
+  deposit_fee_percent: number;
+  min_deposit_amount: number;
+  min_withdraw_amount: number;
+  min_card_funding_amount: number;
   status: string;
 }
 
-export interface UpdateWalletCurrencySettingsRequest {
-  currency: Stablecoin;
-
-  deposit_fee_percent: string;
-  min_deposit_amount: string;
-  min_withdraw_amount: string;
-  min_card_funding_amount: string;
-}
+export type UpdateWalletSettingsRequest = Omit<WalletSettings, 'id' | 'status'>;

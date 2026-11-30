@@ -61,3 +61,9 @@
     </div>
   </div>
 </div>
+
+<app-external-address-modal
+  *ngIf="askForAddress()"
+  (created)="dismissAddress()"
+  (cancelled)="dismissAddress()"
+></app-external-address-modal>
