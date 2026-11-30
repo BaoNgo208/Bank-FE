@@ -7,7 +7,7 @@ export interface CashbackDashboardResponse {
 
 export interface CashbackTierResponse {
   min_spent: number;
-  max_spent: number;
+  max_spent: number | null;
   percent: number;
   is_current: boolean;
 }

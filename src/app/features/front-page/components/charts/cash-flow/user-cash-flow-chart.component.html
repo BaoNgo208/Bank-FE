@@ -1,8 +1,8 @@
-<div class="xl:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+<div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
   <!-- Header -->
   <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
     <div>
-      <h2 class="font-semibold text-[1.15rem] text-gray-800">Deposit vs Withdraw</h2>
+      <h2 class="text-base font-bold text-gray-900">Deposit vs Withdraw</h2>
       <p class="text-xs text-gray-400 mt-1">Cash flow overview by selected period</p>
     </div>
 
@@ -14,7 +14,7 @@
         class="px-4 py-2 rounded-lg transition"
         [ngClass]="
           selectedRange() === DashboardPeriod.WEEK
-            ? 'bg-white text-blue-600 shadow-sm'
+            ? 'bg-white text-red-600 shadow-sm'
             : 'text-gray-500 hover:text-gray-800'
         "
       >
@@ -27,7 +27,7 @@
         class="px-4 py-2 rounded-lg transition"
         [ngClass]="
           selectedRange() === DashboardPeriod.MONTH
-            ? 'bg-white text-blue-600 shadow-sm'
+            ? 'bg-white text-red-600 shadow-sm'
             : 'text-gray-500 hover:text-gray-800'
         "
       >
@@ -40,7 +40,7 @@
         class="px-4 py-2 rounded-lg transition"
         [ngClass]="
           selectedRange() === DashboardPeriod.YEAR
-            ? 'bg-white text-blue-600 shadow-sm'
+            ? 'bg-white text-red-600 shadow-sm'
             : 'text-gray-500 hover:text-gray-800'
         "
       >

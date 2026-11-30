@@ -41,12 +41,12 @@ export const SIDEBAR_ROUTE_MAP: Record<string, string> = {
  * Sidebar config
  */
 export const SIDEBAR_TABS: SidebarTab[] = [
-  { key: 'front', label: 'Front page', icon: 'fa-regular fa-star' },
+  { key: 'front', label: 'Front page', icon: 'fa-solid fa-house' },
 
   {
     key: 'wallet',
     label: 'Wallet',
-    icon: 'fa-solid fa-lock',
+    icon: 'fa-solid fa-wallet',
     // children: [
     //   { key: 'top_up', label: 'Top up' },
     //   { key: 'financial_records', label: 'Financial records' },
@@ -67,7 +67,7 @@ export const SIDEBAR_TABS: SidebarTab[] = [
   {
     key: 'cashback',
     label: 'Cashback',
-    icon: 'fa-solid fa-money-bill-transfer',
+    icon: 'fa-solid fa-coins',
   },
   {
     key: 'wallet_transactions',
@@ -81,7 +81,7 @@ export const SIDEBAR_TABS: SidebarTab[] = [
   {
     key: 'card_transactions',
     label: 'Card Transactions',
-    icon: 'fa-solid fa-arrow-right-arrow-left',
+    icon: 'fa-solid fa-receipt',
   },
   {
     key: 'card_funding',

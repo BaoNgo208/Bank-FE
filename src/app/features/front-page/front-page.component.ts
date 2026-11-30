@@ -52,6 +52,11 @@ export class FrontPageComponent {
     });
   }
 
+  copyCode(code: number) {
+    navigator.clipboard.writeText(String(code));
+    this.toast.success('Invitation code copied');
+  }
+
   toNumber(value: string | number | null | undefined): number {
     return Number(value ?? 0);
   }

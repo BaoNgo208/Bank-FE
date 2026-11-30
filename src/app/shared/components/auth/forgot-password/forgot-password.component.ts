@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { ToastrService } from 'ngx-toastr';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { OtpService } from '../../../../core/auth/otp.service';
@@ -18,6 +19,7 @@ export class ForgotPasswordComponent {
   private router = inject(Router);
   private authService = inject(AuthService);
   private otpService = inject(OtpService);
+  private toast = inject(ToastrService);
 
   submitting = signal(false);
   sendingOtp = signal(false);
@@ -70,7 +72,7 @@ export class ForgotPasswordComponent {
           this.otpSent.set(true);
         },
         error: (err) => {
-          console.log(err);
+          this.toast.error(err?.error?.message || 'Failed to send the code');
         },
       });
   }
@@ -104,10 +106,11 @@ export class ForgotPasswordComponent {
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () => {
+          this.toast.success('Your password has been reset');
           this.router.navigate(['/auth/login']);
         },
         error: (err) => {
-          console.log(err);
+          this.toast.error(err?.error?.message || 'Failed to reset the password');
         },
       });
   }
