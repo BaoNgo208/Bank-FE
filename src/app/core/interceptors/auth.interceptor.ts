@@ -7,6 +7,7 @@ import { Router } from '@angular/router';
 
 export const SKIP_AUTH_URLS = [
   '/auth/signin',
+  '/auth/request-login-otp',
   '/auth/signup',
   '/otp/request',
   '/auth/refresh-token',
