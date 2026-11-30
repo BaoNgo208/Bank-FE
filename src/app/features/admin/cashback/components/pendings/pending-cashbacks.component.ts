@@ -1,217 +1,174 @@
-import { ChangeDetectorRef, Component, HostListener, inject, signal } from '@angular/core';
-import { CashbackService } from '../../services/cashback.service';
-import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { CashbackStore } from '../../stores/cashback.store';
-import { ApproveCashbackBatchRequest, CashbackRefundResponse } from '../../types/type';
-import Swal from 'sweetalert2';
 import { CommonModule } from '@angular/common';
+import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { finalize, Subscription } from 'rxjs';
+import Swal from 'sweetalert2';
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
-import { finalize } from 'rxjs';
+import {
+  monthName,
+  MonthPickerComponent,
+  toMonth,
+} from '../../../shared/month-picker/month-picker.component';
+import { CashbackService } from '../../services/cashback.service';
+import { CashbackRefundResponse } from '../../types/type';
 
 type CashbackConfirmAction = 'approve' | 'reject';
 
 @Component({
   selector: 'app-pending-cashback-component',
-  imports: [ReactiveFormsModule, CommonModule, PaginationComponent],
+  imports: [CommonModule, PaginationComponent, RouterLink, MonthPickerComponent],
   templateUrl: './pending-cashbacks.component.html',
 })
-export class PendingCashbacksComponent {
+export class PendingCashbacksComponent implements OnDestroy {
   private cashbackService = inject(CashbackService);
-  private fb = inject(FormBuilder);
-  private cd = inject(ChangeDetectorRef);
+  private request?: Subscription;
 
-  protected cashbackStore = inject(CashbackStore);
+  readonly currentMonth = toMonth(new Date());
+  month = signal(this.currentMonth);
 
-  pendingPage = 1;
-  pendingPageSize = 10;
-  pendingTotalItems = 0;
+  rows = signal<CashbackRefundResponse[]>([]);
+  page = signal(1);
+  pageSize = signal(15);
+  totalItems = signal(0);
+  loading = signal(false);
+  saving = signal(false);
+  confirmAction = signal<CashbackConfirmAction | null>(null);
 
-  openDropdownIndex: number | null = null;
+  /** Selected user ID -> cashback amount. Kept across pages, never across months. */
+  selected = signal<ReadonlyMap<number, number>>(new Map());
+  selectedCount = computed(() => this.selected().size);
+  selectedAmount = computed(() => [...this.selected().values()].reduce((a, b) => a + b, 0));
 
-  selectedUserIds = signal<number[]>([]);
+  pageSpent = computed(() => this.rows().reduce((sum, row) => sum + Number(row.total_spent), 0));
+  pageCashback = computed(() =>
+    this.rows().reduce((sum, row) => sum + Number(row.cashback_amount), 0),
+  );
+  /** True when the totals above only cover part of the month. */
+  partial = computed(() => this.totalItems() > this.rows().length);
 
-  confirmAction = signal<CashbackConfirmAction>('approve');
+  allOnPage = computed(
+    () => this.rows().length > 0 && this.rows().every((row) => this.selected().has(row.user_id)),
+  );
+  someOnPage = computed(() => this.rows().some((row) => this.selected().has(row.user_id)));
 
-  showCashbackConfirmModal = signal(false);
-
-  month = this.fb.nonNullable.control(this.getCurrentMonth());
-
-  getCurrentMonth(): string {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  }
-
-  onMonthChange() {
-    this.loadPendingPage();
-  }
-
-  form = this.fb.group({
-    rows: this.fb.array([]),
-  });
-
-  get rows(): FormArray {
-    return this.form.get('rows') as FormArray;
-  }
-
-  get formGroups(): FormGroup[] {
-    return this.rows.controls as FormGroup[];
-  }
-
-  get isAllSelected(): boolean {
-    return (
-      this.rows.length > 0 && this.formGroups.every((row) => row.get('selected')?.value === true)
-    );
-  }
-
-  get isSomeSelected(): boolean {
-    return this.formGroups.some((row) => row.get('selected')?.value === true);
+  get monthLabel(): string {
+    return monthName(this.month());
   }
 
   ngOnInit() {
-    this.loadPendingPage();
+    this.load();
   }
 
-  @HostListener('document:click')
-  closeDropdown() {
-    this.openDropdownIndex = null;
+  ngOnDestroy() {
+    this.request?.unsubscribe();
   }
 
-  openApproveConfirmModal() {
-    this.confirmAction.set('approve');
-    this.showCashbackConfirmModal.set(true);
+  changeMonth(month: string) {
+    this.month.set(month);
+    // A selection belongs to one month: users picked elsewhere must never be approved here.
+    this.selected.set(new Map());
+    this.rows.set([]);
+    this.totalItems.set(0);
+    this.page.set(1);
+    this.load();
   }
 
-  openRejectConfirmModal() {
-    this.confirmAction.set('reject');
-    this.showCashbackConfirmModal.set(true);
+  onPageChange(page: number) {
+    this.page.set(page);
+    this.load();
   }
 
-  toggleAll(event: Event) {
-    const checked = (event.target as HTMLInputElement).checked;
-
-    const pageUserIds = this.formGroups
-      .map((row) => row.get('user_id')?.value)
-      .filter((id) => id != null);
-
-    this.formGroups.forEach((row) => {
-      row.get('selected')?.setValue(checked, { emitEvent: false });
-    });
-
-    this.selectedUserIds.update((ids) => {
-      if (checked) {
-        return Array.from(new Set([...ids, ...pageUserIds]));
-      }
-
-      return ids.filter((id) => !pageUserIds.includes(id));
-    });
-
-    this.cd.detectChanges();
+  toggle(row: CashbackRefundResponse, checked: boolean) {
+    this.select([row], checked);
   }
 
-  toggleOne(row: FormGroup) {
-    this.updateSelectedUserIds(row);
+  toggleAll(checked: boolean) {
+    this.select(this.rows(), checked);
   }
 
-  private updateSelectedUserIds(row: FormGroup) {
-    const userId = row.get('user_id')?.value;
-    const checked = row.get('selected')?.value === true;
-
-    if (userId == null) return;
-
-    this.selectedUserIds.update((ids) => {
-      if (checked) {
-        return ids.includes(userId) ? ids : [...ids, userId];
-      }
-
-      return ids.filter((id) => id !== userId);
-    });
+  open(action: CashbackConfirmAction) {
+    if (this.selectedCount() > 0) this.confirmAction.set(action);
   }
 
-  confirmCashbackAction() {
+  submit() {
     const action = this.confirmAction();
-    const userIds = this.selectedUserIds();
+    const userIds = [...this.selected().keys()];
+    if (!action || userIds.length === 0 || this.saving()) return;
 
-    if (userIds.length === 0) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Warning',
-        text: 'Please select at least one user',
-      });
-      return;
-    }
-
-    const request: ApproveCashbackBatchRequest = {
-      user_ids: userIds,
-    };
-
-    const actionRequest$ =
+    const request = { user_ids: userIds };
+    const call =
       action === 'approve'
-        ? this.cashbackService.approveCashbackBatch(this.month.value, request)
-        : this.cashbackService.rejectCashbackBatch(this.month.value, request);
+        ? this.cashbackService.approveCashbackBatch(this.month(), request)
+        : this.cashbackService.rejectCashbackBatch(this.month(), request);
 
-    actionRequest$
+    this.saving.set(true);
+    call
       .pipe(
         finalize(() => {
-          this.showCashbackConfirmModal.set(false);
+          this.saving.set(false);
+          this.confirmAction.set(null);
         }),
       )
       .subscribe({
         next: () => {
+          this.selected.set(new Map());
+          this.page.set(1);
+          this.load();
           Swal.fire({
             icon: 'success',
-            title: 'Success',
-            text:
-              action === 'approve'
-                ? 'Approve cashback successfully'
-                : 'Reject cashback successfully',
+            title: action === 'approve' ? 'Cashback approved' : 'Cashback rejected',
+            confirmButtonColor: '#dc2626',
           });
-
-          this.loadPendingPage();
         },
         error: (err) => {
           Swal.fire({
             icon: 'error',
             title: 'Error',
             text: err?.error?.message || 'Something went wrong',
+            confirmButtonColor: '#dc2626',
           });
+          this.load();
         },
       });
   }
 
-  onPendingPageChange(page: number): void {
-    this.pendingPage = page;
-    this.loadPendingPage();
+  private select(rows: CashbackRefundResponse[], checked: boolean) {
+    const next = new Map(this.selected());
+    for (const row of rows) {
+      if (checked) next.set(row.user_id, Number(row.cashback_amount));
+      else next.delete(row.user_id);
+    }
+    this.selected.set(next);
   }
 
-  onPendingPageSizeChange(size: number) {
-    this.pendingPageSize = size;
-    this.pendingPage = 1;
-    this.loadPendingPage();
-  }
-
-  private loadPendingPage() {
-    this.cashbackService.getPendingCashback(this.month.value, this.pendingPage - 1).subscribe({
-      next: (res) => {
-        const content = res.data.items;
-        this.pendingTotalItems = res.data.total_size;
-        const selectedIds = this.selectedUserIds();
-
-        this.rows.clear();
-        content.forEach((item: CashbackRefundResponse) =>
-          this.rows.push(
-            this.fb.group({ selected: [selectedIds.includes(item.user_id)], ...item }),
-          ),
-        );
-        this.cd.detectChanges();
-      },
-      error: (err) => {
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: err?.error?.message,
-          confirmButtonText: 'OK',
-        });
-      },
-    });
+  private load() {
+    // An answer for an earlier month or page must not replace the current one.
+    this.request?.unsubscribe();
+    this.loading.set(true);
+    this.request = this.cashbackService
+      .getPendingCashback(this.month(), this.page() - 1)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (res) => {
+          this.rows.set(res.data.items);
+          this.totalItems.set(res.data.total_size);
+          this.pageSize.set(res.data.size || 15);
+          // Amounts are recalculated regularly: refresh those already selected.
+          this.select(
+            res.data.items.filter((row) => this.selected().has(row.user_id)),
+            true,
+          );
+        },
+        error: (err) => {
+          this.rows.set([]);
+          this.totalItems.set(0);
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: err?.error?.message,
+            confirmButtonColor: '#dc2626',
+          });
+        },
+      });
   }
 }

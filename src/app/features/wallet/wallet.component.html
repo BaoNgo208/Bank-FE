@@ -147,7 +147,7 @@
 
       <div>
         <label class="mb-1 block text-sm font-medium text-gray-700">Payment proof</label>
-        <input type="file" accept="image/*" (change)="onProofSelected($event)" class="hidden" #fileInput />
+        <input type="file" [accept]="proofTypes" (change)="onProofSelected($event)" class="hidden" #fileInput />
         <button type="button" (click)="fileInput.click()" class="flex w-full flex-col items-center rounded-lg border-2 border-dashed border-gray-300 p-5 text-center hover:border-red-300">
           <span class="text-sm font-medium text-red-600">{{ proofFile ? 'Change screenshot' : 'Click to upload transfer screenshot' }}</span>
           <span class="mt-1 text-xs text-gray-400">PNG, JPG up to 5MB</span>

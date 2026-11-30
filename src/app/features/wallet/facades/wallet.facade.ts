@@ -69,14 +69,7 @@ export class WalletFacade {
   }
 
   uploadDepositImages(orderNo: string, images: File[]) {
-    this.depositService.uploadDepositImages(orderNo, images).subscribe({
-      next: () => {
-        this.walletStore.uploadSuccess.set(true);
-      },
-      error: (err) => {
-        this.toast.error(err?.error?.message);
-      },
-    });
+    return this.depositService.uploadDepositImages(orderNo, images);
   }
 
   createWithdrawOrder(request: CreateWithdrawOrderRequest) {
