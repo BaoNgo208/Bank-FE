@@ -21,7 +21,7 @@ export interface DepositOrderListAdminResponse {
   destination_address: string;
   status: DepositOrderStatus;
   admin_note: string | null;
-  image_urls: string;
+  image_urls: string[] | null;
   updated_at: string;
 }
 

@@ -1,0 +1,53 @@
+<div class="fixed inset-0 z-[10000] flex items-center justify-center bg-black/40 p-4">
+  <div class="flex max-h-[92vh] w-full max-w-lg flex-col rounded-xl bg-white shadow-xl" role="dialog" aria-modal="true">
+    <div class="flex items-start justify-between gap-4 px-6 pt-6 pb-4">
+      <div>
+        <h3 class="text-lg font-semibold text-gray-900">{{ title() }}</h3>
+        <p class="mt-1 text-sm text-gray-500">{{ effect() }}</p>
+      </div>
+      <button type="button" (click)="cancel()" aria-label="Close" class="text-xl leading-none text-gray-400 hover:text-gray-700">&times;</button>
+    </div>
+
+    <div class="flex flex-col gap-4 overflow-y-auto px-6 text-sm">
+      <div class="divide-y divide-gray-100 rounded-lg border border-gray-200">
+        <div *ngFor="let item of details()" class="flex items-start justify-between gap-4 px-4 py-2.5">
+          <span class="shrink-0 text-gray-500">{{ item.label }}</span>
+          <span
+            class="break-all text-right text-gray-800"
+            [ngClass]="{ 'font-mono text-sm': item.mono, 'text-base font-bold': item.strong, 'font-medium': !item.strong }"
+          >{{ item.value }}</span>
+        </div>
+      </div>
+
+      <div *ngIf="images() as list">
+        <p class="mb-1 font-semibold text-gray-700">Payment proof</p>
+        <p *ngIf="list.length === 0" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800">
+          No payment proof was uploaded. Check the transfer yourself before approving.
+        </p>
+        <button type="button" *ngFor="let url of list" (click)="preview.set(url)" class="block w-full cursor-zoom-in" title="View full size">
+          <img [src]="url" alt="Payment proof" class="max-h-64 w-full rounded-lg border border-gray-200 bg-gray-50 object-contain" />
+        </button>
+      </div>
+
+      <div>
+        <label for="admin-note" class="mb-1 block font-semibold text-gray-700">Admin note <span class="font-normal text-gray-400">(optional, shown to the user)</span></label>
+        <textarea id="admin-note" rows="2" maxlength="255" [(ngModel)]="note" placeholder="Add a note" class="w-full resize-none rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100"></textarea>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-3 px-6 py-5">
+      <button type="button" (click)="cancel()" [disabled]="saving()" class="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50">Cancel</button>
+      <button
+        type="button"
+        (click)="confirm()"
+        [disabled]="saving()"
+        class="rounded-md px-5 py-2 text-sm font-medium text-white disabled:opacity-50"
+        [ngClass]="approve() ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'"
+      >
+        {{ saving() ? 'Saving...' : approve() ? 'Approve' : 'Reject' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<app-image-preview *ngIf="preview() as url" [images]="[url]" (closed)="preview.set(null)"></app-image-preview>

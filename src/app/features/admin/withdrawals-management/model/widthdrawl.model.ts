@@ -17,6 +17,8 @@ export interface WithdrawOrderListResponse {
   status: WithdrawOrderStatus;
   created_at: string;
   admin_note: string;
+  // Filled in the admin list.
+  username?: string;
 }
 
 export interface UpdateWithdrawStatusRequest {
