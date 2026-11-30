@@ -1,68 +1,75 @@
-<div class="flex flex-col h-full bg-white border-r border-gray-100">
-  <!-- Logo Header -->
-  <div class="flex justify-center pt-4 items-center">
-    <img class="w-36 h-full" src="/Logo_transparent.png" />
-  </div>
+<div class="flex h-full flex-col bg-white">
+  <!-- Logo, as tall as the top bar -->
+  <button
+    type="button"
+    (click)="toggleMenu(tabs[0])"
+    aria-label="Go to the front page"
+    class="flex h-[60px] shrink-0 items-center justify-center border-b border-gray-200 px-4"
+  >
+    <img class="h-12 w-auto" src="/Logo_transparent.png" alt="VCC Card Ads" />
+  </button>
 
-  <!-- Nav -->
-  <ul class="flex-1 py-4 space-y-0.5 overflow-y-auto">
-    <li *ngFor="let tab of tabs">
-      <!-- PARENT -->
-      <div
-        class="relative flex items-center justify-between px-5 py-2.5 cursor-pointer group transition-colors"
-        [class.bg-gray-50]="!isActive(tab)"
-        [class.text-red-500]="isActive(tab)"
-        [class.text-gray-500]="!isActive(tab)"
-        (click)="toggleMenu(tab)"
-      >
-        <!-- Active bar -->
-        <span
-          *ngIf="isActive(tab)"
-          class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-red-500 rounded-r-full"
-        ></span>
-
-        <div class="flex items-center gap-2.5">
-          <i [class]="tab.icon" class="text-[0.85rem] w-4 text-center"></i>
-          <span class="text-[0.8rem]" [class.font-medium]="isActive(tab)">{{ tab.label }}</span>
-        </div>
-
-        <!-- Chevron -->
-        <svg
-          *ngIf="tab.children"
-          class="w-3 h-3 transition-transform duration-200"
-          [class.rotate-90]="isOpen(tab.key)"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+  <!-- Bottom padding keeps the last items clear of the floating chat button -->
+  <nav class="custom-scrollbar flex-1 overflow-y-auto px-3 pt-4 pb-24">
+    <ul class="flex flex-col gap-1">
+      <li *ngFor="let tab of tabs">
+        <button
+          type="button"
+          (click)="toggleMenu(tab)"
+          [attr.aria-current]="!tab.children && isActive(tab) ? 'page' : null"
+          [attr.aria-expanded]="tab.children ? isOpen(tab.key) : null"
+          class="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition"
+          [ngClass]="
+            !isActive(tab)
+              ? 'font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+              : tab.children
+                ? 'bg-red-50 font-semibold text-red-600'
+                : 'bg-red-600 font-semibold text-white shadow-sm'
+          "
         >
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
-      </div>
-
-      <!-- CHILDREN -->
-      <ul *ngIf="tab.children && isOpen(tab.key)" class="overflow-hidden">
-        <li
-          *ngFor="let child of tab.children"
-          class="relative flex items-center gap-2 px-5 py-2 pl-[46px] cursor-pointer transition-colors hover:bg-gray-50"
-          [class.text-red-500]="activeTab === child.key"
-          [class.text-gray-400]="activeTab !== child.key"
-          (click)="selectChild(child.key, $event)"
-        >
-          <!-- Dot -->
           <span
-            class="absolute left-7 top-1/2 -translate-y-1/2 w-1 h-1 rounded-full"
-            [class.bg-red-400]="activeTab === child.key"
-            [class.bg-gray-300]="activeTab !== child.key"
-          ></span>
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition"
+            [ngClass]="
+              !isActive(tab)
+                ? 'bg-gray-100 text-gray-500 group-hover:bg-white group-hover:text-red-600'
+                : tab.children
+                  ? 'bg-white text-red-600'
+                  : 'bg-white/20 text-white'
+            "
+          >
+            <i [class]="tab.icon"></i>
+          </span>
 
-          <span class="text-[0.75rem]" [class.font-medium]="activeTab === child.key">{{
-            child.label
-          }}</span>
-        </li>
-      </ul>
-    </li>
-  </ul>
+          <span class="min-w-0 flex-1 leading-5">{{ tab.label }}</span>
+
+          <i
+            *ngIf="tab.children"
+            class="fa-solid fa-chevron-right text-[10px] transition-transform duration-200"
+            [class.rotate-90]="isOpen(tab.key)"
+          ></i>
+        </button>
+
+        <ul
+          *ngIf="tab.children && isOpen(tab.key)"
+          class="mt-1 ml-[26px] flex flex-col gap-1 border-l border-gray-200 pl-3"
+        >
+          <li *ngFor="let child of tab.children">
+            <button
+              type="button"
+              (click)="selectChild(child.key, $event)"
+              [attr.aria-current]="activeTab === child.key ? 'page' : null"
+              class="w-full rounded-lg px-3 py-2 text-left text-sm transition"
+              [ngClass]="
+                activeTab === child.key
+                  ? 'bg-red-600 font-semibold text-white shadow-sm'
+                  : 'font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900'
+              "
+            >
+              {{ child.label }}
+            </button>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
 </div>
