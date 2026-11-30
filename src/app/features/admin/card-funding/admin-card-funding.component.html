@@ -1,0 +1,91 @@
+<div class="flex w-full flex-col gap-y-5 px-3 py-3">
+  <form [formGroup]="searchForm" (ngSubmit)="onSearch()">
+    <div class="flex w-full flex-col gap-y-4 rounded-xl border border-gray-200 bg-white p-4">
+      <div class="flex flex-wrap items-center gap-3 text-[0.85rem]">
+        <div class="flex items-center gap-2">
+          <span class="text-gray-600">Username</span>
+          <input formControlName="username" type="text"  placeholder="Username" class="h-9 rounded border border-gray-300 px-3 outline-none focus:border-red-400" />
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-gray-600">Last 4 digits</span>
+          <input formControlName="last4" type="text" maxlength="4" placeholder="Last 4 digits" class="h-9 rounded border border-gray-300 px-3 outline-none focus:border-red-400" />
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-gray-600">Type</span>
+          <select formControlName="type" class="h-9 rounded border border-gray-300 px-3 outline-none focus:border-red-400 bg-white">
+            <option [ngValue]="null">All</option>
+            <option ngValue="TOP_UP">TOP UP</option>
+            <option ngValue="REDEEM">WITHDRAW</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-gray-600">Status</span>
+          <select formControlName="status" class="h-9 rounded border border-gray-300 px-3 outline-none focus:border-red-400 bg-white">
+            <option [ngValue]="null">All</option>
+            <option ngValue="SUCCEEDED">SUCCESS</option>
+            <option ngValue="PENDING">PENDING</option>
+            <option ngValue="REVIEW_REQUIRED">IN REVIEW</option>
+            <option ngValue="FAILED">FAILED</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-gray-600">Time</span>
+          <input type="date" formControlName="fromTime" class="h-9 rounded border border-gray-300 px-3 outline-none focus:border-red-400" />
+          <span class="text-gray-400">-</span>
+          <input type="date" formControlName="toTime" class="h-9 rounded border border-gray-300 px-3 outline-none focus:border-red-400" />
+          <span *ngIf="searchForm.errors?.['invalidDateRange']" class="text-xs text-red-500">From date must be before To date</span>
+        </div>
+      </div>
+      <div class="flex gap-x-2 text-[0.8rem]">
+        <button type="submit" [disabled]="searchForm.invalid" class="flex h-9 items-center gap-2 rounded bg-red-600 px-3 text-white disabled:bg-gray-300"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+        <button type="button" (click)="onReset()" class="h-9 rounded bg-red-600 px-3 text-white">Reset</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="rounded-base border border-default bg-white">
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse border border-default text-left text-sm">
+        <thead class="border-b border-default bg-gray-100 text-xs">
+          <tr class="text-center">
+            <th class="border-r border-default p-3">User</th>
+            <th class="border-r border-default p-3">Card</th>
+            <th class="border-r border-default p-3">Type</th>
+            <th class="border-r border-default p-3">Amount</th>
+            <th class="border-r border-default p-3">Status</th>
+            <th class="border-r border-default p-3">Reason</th>
+            <th class="border-r border-default p-3">Created at</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of rows()" class="border-b border-default text-center text-xs hover:bg-gray-50">
+            <td class="border-r border-default px-4 py-3 font-medium">{{ row.username }}</td>
+            <td class="border-r border-default px-4 py-3 whitespace-nowrap">
+              <span class="font-semibold text-gray-700">{{ row.masked_card }}</span>
+              <span class="block text-[11px] text-gray-400">{{ row.card_name }}</span>
+            </td>
+            <td class="border-r border-default px-4 py-3 font-semibold">{{ row.type === 'TOP_UP' ? 'TOP UP' : 'WITHDRAW' }}</td>
+            <td class="border-r border-default px-4 py-3 whitespace-nowrap text-sm font-bold" [ngClass]="row.type === 'TOP_UP' ? 'text-green-600' : 'text-red-600'">
+              {{ row.amount | number: '1.2-4' }} USD
+            </td>
+            <td class="border-r border-default px-4 py-3">
+              <span class="whitespace-nowrap rounded px-2 py-1 font-semibold" [ngClass]="{
+                  'bg-yellow-100 text-yellow-700': row.status === 'PENDING' || row.status === 'REVIEW_REQUIRED',
+                  'bg-green-100 text-green-700': row.status === 'SUCCEEDED',
+                  'bg-red-100 text-red-700': row.status === 'FAILED',
+                }">
+                {{ row.status === 'REVIEW_REQUIRED' ? 'IN REVIEW' : row.status }}
+              </span>
+            </td>
+            <td class="border-r border-default px-4 py-3">{{ row.failure_reason || '-' }}</td>
+            <td class="whitespace-nowrap px-4 py-3">{{ row.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+          </tr>
+          <tr *ngIf="rows().length === 0">
+            <td colspan="7" class="p-8 text-center text-gray-400">No records found</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page()" [pageSize]="pageSize()" [totalItems]="totalItems()" (pageChange)="onPageChange($event)"></app-pagination>
+  </div>
+</div>

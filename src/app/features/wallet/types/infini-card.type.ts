@@ -112,6 +112,9 @@ export interface InfiniFundingHistoryItem {
   masked_card: string;
   failure_reason: string | null;
   created_at: string;
+  // Filled for admins only.
+  user_id?: number;
+  username?: string;
 }
 
 export interface InfiniFundingHistoryPage {

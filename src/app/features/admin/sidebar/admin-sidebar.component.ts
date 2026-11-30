@@ -32,6 +32,8 @@ export class AdminSidebarComponent {
       ],
     },
     { label: 'Card Management', icon: 'fa-credit-card', path: '/admin/card' },
+    { label: 'Card funding', icon: 'fa-right-left', path: '/admin/card-funding' },
+    { label: 'Orders to review', icon: 'fa-triangle-exclamation', path: '/admin/order-review' },
   ];
 
   openMenu: string | null = null;
