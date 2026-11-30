@@ -62,6 +62,59 @@
     <p>{{ creation.error() || configError() }}</p>
   </div>
 
+  <!-- Requirements not met yet: the form is hidden -->
+  <ng-container *ngIf="onboarding() as status; else checking">
+    <div *ngIf="!status.can_apply_card" class="mx-auto my-6 w-full max-w-xl rounded-xl border border-gray-200 bg-white">
+      <div class="border-b border-gray-200 px-6 py-5 text-center">
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+          <i class="fa-solid fa-lock"></i>
+        </div>
+        <h2 class="text-lg font-bold text-gray-900">Complete these steps to apply for a card</h2>
+        <p class="mt-1 text-sm text-gray-500">
+          {{ !status.address_configured ? 'Please add your wallet address.' : 'Please complete your first deposit.' }}
+        </p>
+      </div>
+
+      <ol class="divide-y divide-gray-100">
+        <li class="flex items-center gap-4 px-6 py-4">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold" [ngClass]="status.address_configured ? 'bg-green-100 text-green-700' : 'bg-red-600 text-white'">
+            <i *ngIf="status.address_configured" class="fa-solid fa-check"></i>
+            <span *ngIf="!status.address_configured">1</span>
+          </span>
+          <div class="flex-1">
+            <p class="font-semibold text-gray-800">Add your wallet address</p>
+            <p class="text-xs text-gray-500">{{ status.address_configured ? 'Done' : 'Required before you can top up.' }}</p>
+          </div>
+          <button *ngIf="!status.address_configured" type="button" (click)="showAddressModal.set(true)" class="rounded-md bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600">
+            Add address
+          </button>
+        </li>
+
+        <li class="flex items-center gap-4 px-6 py-4">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold" [ngClass]="status.deposit_completed ? 'bg-green-100 text-green-700' : status.address_configured ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-400'">
+            <i *ngIf="status.deposit_completed" class="fa-solid fa-check"></i>
+            <span *ngIf="!status.deposit_completed">2</span>
+          </span>
+          <div class="flex-1">
+            <p class="font-semibold text-gray-800">Make your first deposit</p>
+            <p class="text-xs" [ngClass]="status.deposit_pending ? 'text-yellow-700' : 'text-gray-500'">
+              {{ status.deposit_completed ? 'Done' : status.deposit_pending ? 'Your deposit is waiting for admin approval.' : 'The deposit counts once it is approved.' }}
+            </p>
+          </div>
+          <button *ngIf="!status.deposit_completed" type="button" (click)="goToTopUp()" [disabled]="!status.address_configured" class="rounded-md bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-40">
+            Top up
+          </button>
+        </li>
+      </ol>
+
+      <div class="border-t border-gray-200 px-6 py-3 text-center">
+        <button type="button" (click)="loadOnboarding()" class="text-sm text-gray-600 hover:text-red-600">
+          <i class="fa-solid fa-rotate"></i> Check again
+        </button>
+      </div>
+    </div>
+
+    <ng-container *ngIf="status.can_apply_card">
   <!-- PURPOSE -->
   <div class="w-full shrink-0 rounded-xl bg-white border border-gray-200 flex flex-col">
     <h2
@@ -233,4 +286,22 @@
       {{ busy() ? 'Processing...' : 'Confirm' }}
     </button>
   </div>
+    </ng-container>
+  </ng-container>
+
+  <ng-template #checking>
+    <div class="py-16 text-center text-sm text-gray-500">
+      <ng-container *ngIf="onboardingError(); else spinner">
+        <p class="text-red-600">{{ onboardingError() }}</p>
+        <button type="button" (click)="loadOnboarding()" class="mt-3 underline">Try again</button>
+      </ng-container>
+      <ng-template #spinner><i class="fa-solid fa-spinner fa-spin"></i> Checking your account...</ng-template>
+    </div>
+  </ng-template>
+
+  <app-external-address-modal
+    *ngIf="showAddressModal()"
+    (created)="onAddressSaved()"
+    (cancelled)="showAddressModal.set(false)"
+  ></app-external-address-modal>
 </div>

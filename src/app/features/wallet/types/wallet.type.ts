@@ -161,3 +161,11 @@ export interface WithdrawSummaryResponse {
   network: string | null;
   address: string | null;
 }
+
+/** What the user still has to do before applying for a card. */
+export interface WalletOnboardingResponse {
+  address_configured: boolean;
+  deposit_completed: boolean;
+  deposit_pending: boolean;
+  can_apply_card: boolean;
+}
