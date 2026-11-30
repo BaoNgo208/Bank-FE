@@ -292,6 +292,20 @@ export const routes: Routes = [
             (m) => m.CardManagementComponent,
           ),
       },
+      {
+        path: 'card-funding',
+        loadComponent: () =>
+          import('./features/admin/card-funding/admin-card-funding.component').then(
+            (m) => m.AdminCardFundingComponent,
+          ),
+      },
+      {
+        path: 'order-review',
+        loadComponent: () =>
+          import('./features/admin/order-review/order-review.component').then(
+            (m) => m.OrderReviewComponent,
+          ),
+      },
     ],
   },
 

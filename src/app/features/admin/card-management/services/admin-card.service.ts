@@ -1,3 +1,9 @@
+import {
+  InfiniFundingHistoryFilters,
+  InfiniFundingHistoryPage,
+} from '../../../wallet/types/infini-card.type';
+
+export type AdminFundingFilters = InfiniFundingHistoryFilters & { username?: string };
 import { Injectable } from '@angular/core';
 import { BaseApiService } from '../../../../core/http/base-api.service';
 import { Observable } from 'rxjs';
@@ -32,6 +38,13 @@ export class AdminCardService extends BaseApiService {
     });
 
     return this.get('', httpParams);
+  }
+
+  getFundingHistory(
+    page = 0,
+    filters: AdminFundingFilters = {},
+  ): Observable<ApiResponse<InfiniFundingHistoryPage>> {
+    return this.get('/funding', this.buildPageParams(page, undefined, { ...filters }));
   }
 
   lockCard(cardId: number): Observable<ApiResponse<void>> {
