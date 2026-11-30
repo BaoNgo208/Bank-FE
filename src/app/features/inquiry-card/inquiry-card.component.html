@@ -69,7 +69,7 @@
     >
       <div class="w-full flex flex-wrap items-center gap-4 text-[0.85rem]">
         <div class="flex items-center gap-2">
-          <span class="text-gray-600">Card number</span>
+          <span class="text-sm font-semibold text-gray-700">Card number</span>
           <input
             formControlName="cardNumber"
             type="text"
@@ -80,7 +80,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <span class="text-gray-600">Card name</span>
+          <span class="text-sm font-semibold text-gray-700">Card name</span>
           <input
             formControlName="cardName"
             type="text"
@@ -90,7 +90,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <span class="text-gray-600">Status</span>
+          <span class="text-sm font-semibold text-gray-700">Status</span>
           <select formControlName="status" class="h-9 px-3 border border-gray-300 rounded">
             <option [ngValue]="null">Please ...</option>
             <option [ngValue]="CardStatus.ACTIVE">Active</option>
@@ -99,7 +99,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <span class="text-gray-600">Creation time</span>
+          <span class="text-sm font-semibold text-gray-700">Creation time</span>
           <div class="flex items-center border border-gray-300 rounded overflow-hidden">
             <input type="date" formControlName="fromTime" class="h-9 px-2 outline-none" />
             <span class="px-2 text-gray-400">-</span>

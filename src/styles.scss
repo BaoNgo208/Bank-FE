@@ -123,3 +123,19 @@ app-root {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #9ca3af;
 }
+
+/* Tables of the user and admin areas share one readable header and text size. */
+app-main-layout table thead th,
+app-admin-layout table thead th {
+  background-color: #f3f4f6;
+  color: #1f2937;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+/* A class on a cell (for example a smaller date) still wins over this. */
+app-main-layout table tbody td,
+app-admin-layout table tbody td {
+  font-size: 0.875rem;
+}

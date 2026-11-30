@@ -3,7 +3,7 @@
     <div class="w-full flex flex-col gap-y-5 bg-white p-4 border border-gray-200 rounded-xl">
       <div class="w-full flex flex-wrap items-center gap-3 text-[0.85rem]">
         <div class="flex items-center gap-2">
-          <span class="text-gray-600">Last 4 digits</span>
+          <span class="text-sm font-semibold text-gray-700">Last 4 digits</span>
           <input
             formControlName="last4"
             type="text"
@@ -13,7 +13,7 @@
           />
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-gray-600">Merchant</span>
+          <span class="text-sm font-semibold text-gray-700">Merchant</span>
           <input
             formControlName="merchant"
             type="text"
@@ -22,21 +22,21 @@
           />
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-gray-600">Type</span>
+          <span class="text-sm font-semibold text-gray-700">Type</span>
           <select formControlName="type" class="h-9 px-3 border border-gray-300 rounded">
             <option [ngValue]="null">Please ...</option>
             <option *ngFor="let value of types" [value]="value">{{ label(value) }}</option>
           </select>
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-gray-600">Status</span>
+          <span class="text-sm font-semibold text-gray-700">Status</span>
           <select formControlName="status" class="h-9 px-3 border border-gray-300 rounded">
             <option [ngValue]="null">Please ...</option>
             <option *ngFor="let value of statuses" [value]="value">{{ label(value) }}</option>
           </select>
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-gray-600">Time</span>
+          <span class="text-sm font-semibold text-gray-700">Time</span>
           <div class="flex items-center border border-gray-300 rounded overflow-hidden">
             <input type="date" formControlName="fromTime" class="h-9 px-2 outline-none" />
             <span class="px-2 text-gray-400">-</span>
