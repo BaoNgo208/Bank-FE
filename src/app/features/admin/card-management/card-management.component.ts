@@ -1,15 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, HostListener, inject, signal } from '@angular/core';
-import { FormArray, FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
-import { InquiryStore } from '../../inquiry-card/stores/inquiry.store';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
-import { InquiryUiStore } from '../../inquiry-card/stores/inquiry-ui.store';
-import { CardStatus } from '../../wallet/types/wallet.type';
-import { dateRangeValidator } from '../../../utils/form-validator.util';
-import { AdminCardService } from './services/admin-card.service';
-import { toUtcEndOfDay, toUtcStartOfDay } from '../../../utils/utc.util';
+import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { dateRangeValidator } from '../../../utils/form-validator.util';
+import { toUtcEndOfDay, toUtcStartOfDay } from '../../../utils/utc.util';
+import { CardStatus } from '../../wallet/types/wallet.type';
+import { AdminCardService } from './services/admin-card.service';
 import { AdminCardListResponse } from './types/admin-card.type';
 
 @Component({
@@ -19,235 +19,108 @@ import { AdminCardListResponse } from './types/admin-card.type';
 })
 export class CardManagementComponent {
   private fb = inject(FormBuilder);
-  private cd = inject(ChangeDetectorRef);
-  private inquiryStore = inject(InquiryStore);
   private toast = inject(ToastrService);
-  private adminCardService = inject(AdminCardService);
+  private adminCards = inject(AdminCardService);
+  private destroyRef = inject(DestroyRef);
 
-  cardPage = 1;
-  cardPageSize = 10;
-  CardTotalItems = 0;
+  readonly CardStatus = CardStatus;
+
+  cards = signal<AdminCardListResponse[]>([]);
+  cardPage = signal(1);
+  cardPageSize = signal(15);
+  totalCards = signal(0);
   isLoading = signal(false);
-  CardStatus = CardStatus;
-
-  openDropdownIndex: number | null = null;
-  dropdownPosition = { top: 0, left: 0 };
-
-  form = this.fb.group({
-    checkAll: [false],
-    rows: this.fb.array([]),
-  });
 
   searchForm = this.fb.group(
     {
       cardNumber: [''],
       cardName: [''],
       username: [''],
-      status: [null],
-      fromTime: [null],
-      toTime: [null],
+      status: [null as CardStatus | null],
+      fromTime: [null as string | null],
+      toTime: [null as string | null],
     },
     { validators: dateRangeValidator },
   );
-
-  get rows(): FormArray {
-    return this.form.get('rows') as FormArray;
-  }
+  private filters: Parameters<AdminCardService['getAdminCards']>[1] = {};
 
   ngOnInit() {
-    this.loadCardPage();
-  }
-
-  @HostListener('document:click')
-  onClickOutside() {
-    this.openDropdownIndex = null;
-  }
-
-  updateTable(cards: any[]) {
-    this.rows.clear();
-
-    cards.forEach((card) => {
-      this.rows.push(
-        this.fb.group({
-          id: [card.id],
-          masked_card: [card.masked_card],
-          brand: [card.brand],
-          name: [card.name],
-          currency: [card.currency],
-          status: [card.status],
-          remaining_amount: [card.remaining_amount],
-          created_at: [card.created_at],
-          note: [card.note],
-          selected: [false],
-        }),
-      );
-    });
-    this.cd.detectChanges();
+    this.load();
   }
 
   onSearch() {
-    const f = this.searchForm.value;
-
-    this.adminCardService
-      .getAdminCards(this.cardPage - 1, {
-        cardNumber: f.cardNumber ?? undefined,
-        cardName: f.cardName ?? undefined,
-        username: f.username ?? undefined,
-        status: f.status ?? undefined,
-        fromTime: toUtcStartOfDay(f.fromTime),
-        toTime: toUtcEndOfDay(f.toTime),
-      })
-      .subscribe({
-        next: (res) => {
-          this.updateTable(res.data.items);
-          this.CardTotalItems = res.data.total_size;
-          this.cd.markForCheck();
-        },
-      });
+    if (this.searchForm.invalid) return;
+    const f = this.searchForm.getRawValue();
+    this.filters = {
+      cardNumber: f.cardNumber?.trim() || undefined,
+      cardName: f.cardName?.trim() || undefined,
+      username: f.username?.trim() || undefined,
+      status: f.status ?? undefined,
+      fromTime: toUtcStartOfDay(f.fromTime),
+      toTime: toUtcEndOfDay(f.toTime),
+    };
+    this.cardPage.set(1);
+    this.load();
   }
 
   onReset() {
-    this.searchForm.reset({
-      cardNumber: '',
-      cardName: '',
-      username: '',
-      status: null,
-      fromTime: null,
-      toTime: null,
-    });
-
-    this.cardPage = 1;
-
-    this.loadCardPage();
-  }
-
-  private findRowIndex(cardId: number): number {
-    return this.rows.controls.findIndex((c: any) => c.value.id === cardId);
-  }
-
-  toggleDropdown(i: number, event: MouseEvent): void {
-    event.stopPropagation();
-
-    if (this.openDropdownIndex === i) {
-      this.openDropdownIndex = null;
-      return;
-    }
-
-    const btn = event.currentTarget as HTMLElement;
-    const rect = btn.getBoundingClientRect();
-
-    const dropdownWidth = 160;
-    const dropdownHeight = 44;
-
-    const gap = 6;
-    const padding = 8;
-
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-
-    const shouldOpenAbove = spaceBelow < dropdownHeight + gap && spaceAbove > spaceBelow;
-
-    const top = shouldOpenAbove ? rect.top - dropdownHeight - gap : rect.bottom + gap;
-
-    const left = rect.right - dropdownWidth;
-
-    this.dropdownPosition = {
-      top: Math.max(padding, Math.min(top, window.innerHeight - dropdownHeight - padding)),
-      left: Math.max(padding, Math.min(left, window.innerWidth - dropdownWidth - padding)),
-    };
-
-    this.openDropdownIndex = i;
-  }
-
-  updateCardStatus(cardId: number, status: 'BLOCKED' | 'CANCELED' | 'ACTIVE') {
-    const index = this.rows.controls.findIndex((r: any) => r.get('id')?.value === cardId);
-    if (index !== -1) {
-      this.rows.at(index).patchValue({ status });
-    }
-  }
-
-  toggleCardLockStatus(): void {
-    if (this.openDropdownIndex === null) return;
-
-    const row = this.rows.at(this.openDropdownIndex);
-    const cardId = row.get('id')?.value;
-    const currentStatus = row.get('status')?.value as CardStatus;
-
-    if (!cardId) return;
-
-    const previousStatus = currentStatus;
-    const nextStatus = currentStatus === CardStatus.ACTIVE ? CardStatus.BLOCKED : CardStatus.ACTIVE;
-
-    // optimistic update
-    row.patchValue({
-      status: nextStatus,
-    });
-
-    this.openDropdownIndex = null;
-    this.cd.markForCheck();
-
-    const request$ =
-      currentStatus === CardStatus.ACTIVE
-        ? this.adminCardService.lockCard(cardId)
-        : this.adminCardService.unlockCard(cardId);
-
-    request$.subscribe({
-      next: () => {
-        this.cd.markForCheck();
-      },
-      error: (err) => {
-        row.patchValue({
-          status: previousStatus,
-        });
-
-        this.cd.markForCheck();
-
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: err?.error?.message || 'Update card status failed',
-          confirmButtonText: 'OK',
-        });
-      },
-    });
-  }
-
-  toggleAll() {
-    const checked = this.form.value.checkAll;
-    this.rows.controls.forEach((row) => row.get('selected')?.setValue(checked));
+    this.searchForm.reset({ cardNumber: '', cardName: '', username: '' });
+    this.filters = {};
+    this.cardPage.set(1);
+    this.load();
   }
 
   onCardPageChange(page: number) {
-    this.cardPage = page;
-    this.loadCardPage();
+    this.cardPage.set(page);
+    this.load();
   }
 
-  onCardPageSizeChange(size: number) {
-    this.cardPageSize = size;
-    this.cardPage = 1;
-    this.loadCardPage();
+  /** An admin may also take over a lock made by the owner, so that the owner cannot release it. */
+  canTakeOver(card: AdminCardListResponse): boolean {
+    return card.status === CardStatus.BLOCKED && !!card.locked_by && card.locked_by !== 'ADMIN';
   }
 
-  private loadCardPage() {
-    this.adminCardService.getAdminCards(this.cardPage - 1).subscribe({
-      next: (res) => {
-        const content = res.data.items;
-        const total = res.data.total_size;
-        this.CardTotalItems = total;
-        this.rows.clear();
-        content.forEach((item: AdminCardListResponse) =>
-          this.rows.push(this.fb.group({ ...item, selected: [false] })),
-        );
-        this.cd.detectChanges();
-      },
-      error: (err) => {
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: err?.error?.message,
-          confirmButtonText: 'OK',
-        });
-      },
+  async changeLock(card: AdminCardListResponse, lock: boolean) {
+    if (this.isLoading()) return;
+    const answer = await Swal.fire({
+      icon: 'warning',
+      title: lock ? 'Lock this card?' : 'Unlock this card?',
+      text: `${card.masked_card} - ${card.username}`,
+      showCancelButton: true,
+      confirmButtonText: lock ? 'Lock' : 'Unlock',
     });
+    if (!answer.isConfirmed) return;
+
+    this.isLoading.set(true);
+    (lock ? this.adminCards.lockCard(card.id) : this.adminCards.unlockCard(card.id))
+      .pipe(
+        finalize(() => {
+          this.isLoading.set(false);
+          this.load();
+        }),
+      )
+      .subscribe({
+        next: () => this.toast.success(lock ? 'Card locked' : 'Card unlocked'),
+        error: (err) =>
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: err?.error?.message ?? 'Update card status failed',
+          }),
+      });
+  }
+
+  private load() {
+    this.adminCards
+      .getAdminCards(this.cardPage() - 1, this.filters)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.cards.set(res.data.items);
+          this.totalCards.set(res.data.total_size);
+          this.cardPageSize.set(res.data.size);
+        },
+        error: (err) => this.toast.error(err?.error?.message ?? 'Unable to load cards'),
+      });
   }
 }

@@ -4,7 +4,14 @@ import { ApiResponse } from '../../../core/auth/auth.request';
 import { BaseApiService } from '../../../core/http/base-api.service';
 import { isTransientError, pollUntil } from '../../../utils/poll.util';
 import { CardSensitiveDetailResponse } from '../../inquiry-card/types/type';
+import { CardDashboardResponse } from '../types/card.type';
 import {
+  InfiniCardFilters,
+  InfiniSyncResponse,
+  InfiniTransactionFilters,
+  InfiniTransactionPage,
+  InfiniFundingHistoryFilters,
+  InfiniFundingHistoryPage,
   InfiniCardPageResponse,
   InfiniFundingAction,
   InfiniFundingRequest,
@@ -16,8 +23,22 @@ import {
 export class InfiniCardService extends BaseApiService {
   protected override resource = 'infini-cards';
 
-  getCards(page = 0): Observable<ApiResponse<InfiniCardPageResponse>> {
-    return this.get('', this.buildPageParams(page));
+  getCards(
+    page = 0,
+    filters: InfiniCardFilters = {},
+  ): Observable<ApiResponse<InfiniCardPageResponse>> {
+    return this.get('', this.buildPageParams(page, undefined, { ...filters }));
+  }
+
+  getDashboard(): Observable<ApiResponse<CardDashboardResponse>> {
+    return this.get('/dashboard');
+  }
+
+  getFundingHistory(
+    page = 0,
+    filters: InfiniFundingHistoryFilters = {},
+  ): Observable<ApiResponse<InfiniFundingHistoryPage>> {
+    return this.get('/funding', this.buildPageParams(page, undefined, { ...filters }));
   }
 
   getSensitiveDetail(cardId: number): Observable<ApiResponse<CardSensitiveDetailResponse>> {
@@ -30,6 +51,18 @@ export class InfiniCardService extends BaseApiService {
 
   unlockCard(cardId: number): Observable<ApiResponse<void>> {
     return this.post(`/${cardId}/unlock`);
+  }
+
+  getTransactions(
+    page = 0,
+    filters: InfiniTransactionFilters = {},
+  ): Observable<ApiResponse<InfiniTransactionPage>> {
+    return this.get('/transactions', this.buildPageParams(page, undefined, { ...filters }));
+  }
+
+  /** Pulls the latest transactions of the user's cards from the card provider. */
+  syncTransactions(): Observable<ApiResponse<InfiniSyncResponse>> {
+    return this.post('/transactions/sync');
   }
 
   submitFunding(
