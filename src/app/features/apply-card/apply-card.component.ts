@@ -3,8 +3,6 @@ import { Component, computed, DestroyRef, effect, inject, signal, untracked } fr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
-import { ExternalAddressModalComponent } from '../wallet/components/external-address-modal.component';
-import { WalletAccessService } from '../wallet/services/wallet-access.service';
 import { WalletService } from '../wallet/services/wallet.service';
 import { CardCreationStore } from '../wallet/stores/card-creation.store';
 import { CardCreationConfigResponse } from '../wallet/types/infini-card.type';
@@ -12,7 +10,7 @@ import { WalletOnboardingResponse } from '../wallet/types/wallet.type';
 
 @Component({
   selector: 'app-apply-card-component',
-  imports: [CommonModule, RouterLink, ExternalAddressModalComponent],
+  imports: [CommonModule, RouterLink],
   templateUrl: './apply-card.component.html',
 })
 export class ApplyCardComponent {
@@ -20,12 +18,10 @@ export class ApplyCardComponent {
   private destroyRef = inject(DestroyRef);
   private toast = inject(ToastrService);
   protected creation = inject(CardCreationStore);
-  private walletAccess = inject(WalletAccessService);
   private router = inject(Router);
 
   onboarding = signal<WalletOnboardingResponse | null>(null);
   onboardingError = signal<string | null>(null);
-  showAddressModal = signal(false);
 
   config = signal<CardCreationConfigResponse | null>(null);
   configError = signal<string | null>(null);
@@ -66,11 +62,7 @@ export class ApplyCardComponent {
       this.busy();
       untracked(() => this.loadConfig());
     });
-    // Also refreshes when the address is saved from another modal.
-    effect(() => {
-      this.walletAccess.configured();
-      untracked(() => this.loadOnboarding());
-    });
+    this.loadOnboarding();
   }
 
   loadOnboarding() {
@@ -85,11 +77,6 @@ export class ApplyCardComponent {
         error: (err) =>
           this.onboardingError.set(err?.error?.message ?? 'Unable to check your account.'),
       });
-  }
-
-  onAddressSaved() {
-    this.showAddressModal.set(false);
-    this.loadOnboarding();
   }
 
   goToTopUp() {

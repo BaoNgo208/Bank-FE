@@ -23,9 +23,11 @@ export interface CreateWalletExternalAddressRequest {
   address: string;
 }
 
-// Currency, network and addresses come from the wallet address the user configured.
+// The user picks what to send; no wallet address is needed to top up.
 export interface DepositPreviewRequest {
   amount: number;
+  currency: Stablecoin;
+  network: CryptoNetwork;
 }
 
 export interface DepositPreviewResponse {
@@ -39,6 +41,8 @@ export interface DepositPreviewResponse {
 
 export interface CreateDepositOrderRequest {
   amount: number;
+  currency: Stablecoin;
+  network: CryptoNetwork;
 }
 
 export interface CreateDepositOrderResponse {
