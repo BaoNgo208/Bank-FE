@@ -41,7 +41,7 @@ export class ExternalAddressModalComponent implements OnInit {
 
   get availableNetworks(): CryptoNetwork[] {
     return this.form.controls.currency.value === Stablecoin.USDC
-      ? [CryptoNetwork.BASE]
+      ? [CryptoNetwork.BASE, CryptoNetwork.BEP20]
       : [CryptoNetwork.TRC20, CryptoNetwork.BEP20];
   }
 

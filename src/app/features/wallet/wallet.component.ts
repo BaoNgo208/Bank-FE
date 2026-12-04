@@ -4,7 +4,12 @@ import { CountUpDirective } from '../../utils/count-up.directive';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { WalletFacade } from './facades/wallet.facade';
-import { Stablecoin, WithdrawOrderStatus, WithdrawSummaryResponse } from './types/wallet.type';
+import {
+  CryptoNetwork,
+  Stablecoin,
+  WithdrawOrderStatus,
+  WithdrawSummaryResponse,
+} from './types/wallet.type';
 import { DepositService } from './services/deposit.service';
 import { WidthdrawlService } from './services/widthdrawl.service';
 import { WalletStore } from './stores/wallet.store';
@@ -83,6 +88,8 @@ export class WalletComponent {
   private pendingWalletAction: (() => void) | null = null;
   currency: Stablecoin = Stablecoin.USDT;
   Stablecoin = Stablecoin;
+  depositCurrency: Stablecoin = Stablecoin.USDT;
+  depositNetwork: CryptoNetwork = CryptoNetwork.TRC20;
   readonly proofTypes = PROOF_IMAGE_TYPES;
 
   WithdrawOrderStatus = WithdrawOrderStatus;
@@ -100,6 +107,17 @@ export class WalletComponent {
     const min = this.walletStore.depositConfig()?.min_amount ?? 0;
     if (!this.amount || this.amount <= 0) return 'Enter an amount';
     return this.amount < min ? `Minimum top up is ${min} USD` : '';
+  }
+
+  get depositNetworks(): CryptoNetwork[] {
+    return this.depositCurrency === Stablecoin.USDC
+      ? [CryptoNetwork.BASE, CryptoNetwork.BEP20]
+      : [CryptoNetwork.TRC20, CryptoNetwork.BEP20];
+  }
+
+  onDepositCurrencyChange(currency: Stablecoin) {
+    this.depositCurrency = currency;
+    this.depositNetwork = this.depositNetworks[0];
   }
 
   ngOnInit() {
@@ -169,6 +187,8 @@ export class WalletComponent {
   }
 
   submitProof(): void {
+    const preview = this.depositPreview();
+    if (!preview) return;
     if (!this.proofFile) {
       Swal.fire({
         icon: 'warning',
@@ -183,7 +203,12 @@ export class WalletComponent {
     let orderCreated = false;
 
     this.walletFacade
-      .createDepositOrder({ amount: this.amount })
+      // The order must match the address the user was shown.
+      .createDepositOrder({
+        amount: this.amount,
+        currency: preview.currency,
+        network: preview.network as CryptoNetwork,
+      })
       .pipe(
         switchMap((res) => {
           orderCreated = true;
@@ -235,10 +260,8 @@ export class WalletComponent {
   }
 
   openModal(): void {
-    this.runIfWalletConfigured(() => {
-      this.walletFacade.getDepositConfig(Stablecoin.USD);
-      this.showTopupModal = true;
-    });
+    this.walletFacade.getDepositConfig(Stablecoin.USD);
+    this.showTopupModal = true;
   }
   closeModal(): void {
     this.showTopupModal = false;
@@ -246,7 +269,12 @@ export class WalletComponent {
 
   openPaymentModal(): void {
     if (this.amountError) return;
-    this.walletFacade.previewDeposit({ amount: this.amount }, () => {
+    const request = {
+      amount: this.amount,
+      currency: this.depositCurrency,
+      network: this.depositNetwork,
+    };
+    this.walletFacade.previewDeposit(request, () => {
       this.seconds = 3600;
       this.countdown.set('60:00');
       this.showPaymentModal = true;

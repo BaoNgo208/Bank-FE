@@ -50,7 +50,7 @@
           </button>
         } @else if (withdrawInfo()) {
           <div class="mt-1.5 flex flex-wrap items-center justify-between gap-3">
-            <span class="text-sm text-gray-400">Not configured yet. It is required to top up and withdraw.</span>
+            <span class="text-sm text-gray-400">Not configured yet. It is only required to withdraw.</span>
             <button type="button" (click)="showExternalAddressModal = true" class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">Add address</button>
           </div>
         } @else {
@@ -96,6 +96,22 @@
         <div class="flex items-center justify-between gap-4 px-4 py-2.5">
           <span class="text-gray-500">Minimum top up</span>
           <span class="font-medium text-gray-800">{{ walletStore.depositConfig()?.min_amount ?? 0 }} USD</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="topup-currency" class="mb-1 block text-sm font-medium text-gray-700">Currency</label>
+          <select id="topup-currency" [ngModel]="depositCurrency" (ngModelChange)="onDepositCurrencyChange($event)" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100">
+            <option [ngValue]="Stablecoin.USDT">USDT</option>
+            <option [ngValue]="Stablecoin.USDC">USDC</option>
+          </select>
+        </div>
+        <div>
+          <label for="topup-network" class="mb-1 block text-sm font-medium text-gray-700">Network</label>
+          <select id="topup-network" [(ngModel)]="depositNetwork" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100">
+            <option *ngFor="let network of depositNetworks" [ngValue]="network">{{ network }}</option>
+          </select>
         </div>
       </div>
 
