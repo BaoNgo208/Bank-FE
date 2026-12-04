@@ -187,16 +187,13 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'register',
-        loadComponent: () =>
-          import('./features/admin/auth/register/admin-register.component').then(
-            (m) => m.AdminRegisterComponent,
-          ),
-      },
-      {
         path: '',
         redirectTo: 'login',
         pathMatch: 'full',
+      },
+      {
+        path: '**',
+        redirectTo: 'login',
       },
     ],
   },
@@ -290,6 +287,20 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admin/card-management/card-management.component').then(
             (m) => m.CardManagementComponent,
+          ),
+      },
+      {
+        path: 'card-funding',
+        loadComponent: () =>
+          import('./features/admin/card-funding/admin-card-funding.component').then(
+            (m) => m.AdminCardFundingComponent,
+          ),
+      },
+      {
+        path: 'order-review',
+        loadComponent: () =>
+          import('./features/admin/order-review/order-review.component').then(
+            (m) => m.OrderReviewComponent,
           ),
       },
     ],

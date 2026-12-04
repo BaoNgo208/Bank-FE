@@ -13,7 +13,6 @@ import { CashbackRuleResponse } from '../../types/type';
 import { CommonModule } from '@angular/common';
 import { CashbackModalComponent } from '../modals/cashback-modal.component';
 import { CashbackStore } from '../../stores/cashback.store';
-import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-cashback-rules-component',
@@ -62,6 +61,19 @@ export class CashbackRuleComponent {
     this.cashbackStore.isShowModal.set(true);
   }
 
+  async confirmDelete(index: number) {
+    const rule = this.rows.at(index).value;
+    const answer = await Swal.fire({
+      icon: 'warning',
+      title: 'Delete this cashback rule?',
+      text: `From ${rule.min_spent} USD: ${rule.cashback_percent}%`,
+      showCancelButton: true,
+      confirmButtonText: 'Delete',
+      confirmButtonColor: '#dc2626',
+    });
+    if (answer.isConfirmed) this.onDelete(index);
+  }
+
   onDelete(index: number) {
     const row = this.rows.at(index).value;
     this.cashbackService.deleteCashbackRule(row.id).subscribe({
@@ -87,39 +99,22 @@ export class CashbackRuleComponent {
       ? this.cashbackService.updateCashbackRule(rule.id, form)
       : this.cashbackService.createCashbackRule(form);
 
-    request$
-      .pipe(
-        finalize(() => {
-          this.cashbackStore.isShowModal.set(false);
-        }),
-      )
-      .subscribe({
-        next: (res) => {
-          rule ? this.updateRow(rule.id, form) : this.addRow(res.data);
-          this.cd.detectChanges();
-        },
-      });
-  }
-
-  addRow(newItem: any) {
-    this.rows.push(
-      this.fb.group({
-        id: [newItem.id],
-        min_spent: [newItem.min_spent],
-        max_spent: [newItem.max_spent],
-        cashback_percent: [newItem.cashback_percent],
-        updated_at: [newItem.updated_at],
-        is_active: [newItem.is_active],
-      }),
-    );
-  }
-
-  updateRow(id: number, updated: any) {
-    const index = this.rows.controls.findIndex((ctrl) => ctrl.value.id === id);
-
-    if (index !== -1) {
-      this.rows.at(index).patchValue(updated);
-    }
+    request$.subscribe({
+      next: () => {
+        this.cashbackStore.isShowModal.set(false);
+        // Reloaded so the tiers stay in order of minimum spend.
+        this.loadCashbackPage();
+      },
+      error: (err) => {
+        // The window stays open so the values can be corrected.
+        Swal.fire({
+          icon: 'error',
+          title: 'Unable to save the rule',
+          text: err?.error?.message,
+          confirmButtonColor: '#dc2626',
+        });
+      },
+    });
   }
 
   @HostListener('document:click', ['$event'])

@@ -28,6 +28,7 @@ export class AdminLoginComponent {
     otp: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(6)]],
   });
 
+  showPassword = signal(false);
   requestingOtp = signal(false);
   otpRequested = signal(false);
   submitting = signal(false);
@@ -113,9 +114,5 @@ export class AdminLoginComponent {
           this.toast.error(err?.error?.message || 'Login failed');
         },
       });
-  }
-
-  redirectToRegister() {
-    this.router.navigate(['/admin/auth/register']);
   }
 }

@@ -1,4 +1,4 @@
-<div class="h-full p-6 text-[0.85rem] flex flex-col gap-y-2 overflow-auto">
+<div class="flex w-full flex-col gap-y-4 text-[0.85rem]">
   <!-- CREATION STATUS -->
   <div
     *ngIf="busy()"
@@ -69,31 +69,17 @@
         <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
           <i class="fa-solid fa-lock"></i>
         </div>
-        <h2 class="text-lg font-bold text-gray-900">Complete these steps to apply for a card</h2>
+        <h2 class="text-lg font-bold text-gray-900">Complete this step to apply for a card</h2>
         <p class="mt-1 text-sm text-gray-500">
-          {{ !status.address_configured ? 'Please add your wallet address.' : 'Please complete your first deposit.' }}
+          Please complete your first deposit.
         </p>
       </div>
 
       <ol class="divide-y divide-gray-100">
         <li class="flex items-center gap-4 px-6 py-4">
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold" [ngClass]="status.address_configured ? 'bg-green-100 text-green-700' : 'bg-red-600 text-white'">
-            <i *ngIf="status.address_configured" class="fa-solid fa-check"></i>
-            <span *ngIf="!status.address_configured">1</span>
-          </span>
-          <div class="flex-1">
-            <p class="font-semibold text-gray-800">Add your wallet address</p>
-            <p class="text-xs text-gray-500">{{ status.address_configured ? 'Done' : 'Required before you can top up.' }}</p>
-          </div>
-          <button *ngIf="!status.address_configured" type="button" (click)="showAddressModal.set(true)" class="rounded-md bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600">
-            Add address
-          </button>
-        </li>
-
-        <li class="flex items-center gap-4 px-6 py-4">
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold" [ngClass]="status.deposit_completed ? 'bg-green-100 text-green-700' : status.address_configured ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-400'">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold" [ngClass]="status.deposit_completed ? 'bg-green-100 text-green-700' : 'bg-red-600 text-white'">
             <i *ngIf="status.deposit_completed" class="fa-solid fa-check"></i>
-            <span *ngIf="!status.deposit_completed">2</span>
+            <span *ngIf="!status.deposit_completed">1</span>
           </span>
           <div class="flex-1">
             <p class="font-semibold text-gray-800">Make your first deposit</p>
@@ -101,7 +87,7 @@
               {{ status.deposit_completed ? 'Done' : status.deposit_pending ? 'Your deposit is waiting for admin approval.' : 'The deposit counts once it is approved.' }}
             </p>
           </div>
-          <button *ngIf="!status.deposit_completed" type="button" (click)="goToTopUp()" [disabled]="!status.address_configured" class="rounded-md bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-40">
+          <button *ngIf="!status.deposit_completed" type="button" (click)="goToTopUp()" class="rounded-md bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600">
             Top up
           </button>
         </li>
@@ -116,7 +102,7 @@
 
     <ng-container *ngIf="status.can_apply_card">
   <!-- PURPOSE -->
-  <div class="w-full shrink-0 rounded-xl bg-white border border-gray-200 flex flex-col">
+  <div class="w-full shrink-0 rounded-2xl bg-white border border-gray-200 shadow-sm flex flex-col">
     <h2
       class="px-5 py-4 border-b border-gray-200 flex items-center gap-3 text-base font-bold text-gray-900"
     >
@@ -151,7 +137,7 @@
   </div>
 
   <!-- COSTS -->
-  <div class="w-full shrink-0 rounded-xl bg-white border border-gray-200 flex flex-col">
+  <div class="w-full shrink-0 rounded-2xl bg-white border border-gray-200 shadow-sm flex flex-col">
     <h2
       class="px-5 py-4 border-b border-gray-200 flex items-center gap-3 text-base font-bold text-gray-900"
     >
@@ -237,7 +223,7 @@
   </div>
 
   <!-- CARD INFORMATION -->
-  <div class="w-full shrink-0 rounded-xl bg-white border border-gray-200 flex flex-col">
+  <div class="w-full shrink-0 rounded-2xl bg-white border border-gray-200 shadow-sm flex flex-col">
     <h2
       class="px-5 py-4 border-b border-gray-200 flex items-center gap-3 text-base font-bold text-gray-900"
     >
@@ -299,9 +285,4 @@
     </div>
   </ng-template>
 
-  <app-external-address-modal
-    *ngIf="showAddressModal()"
-    (created)="onAddressSaved()"
-    (cancelled)="showAddressModal.set(false)"
-  ></app-external-address-modal>
 </div>

@@ -21,69 +21,24 @@ export class CashbackComponent {
   protected totalSpent = computed(() => this.cashbackDashboard()?.total_spent ?? 0);
   protected tiers = computed(() => this.cashbackDashboard()?.tiers ?? []);
 
-  protected currentTier = computed(() => {
-    const tiers = this.tiers();
-    const spent = this.totalSpent();
+  /** The server decides the tier and the rate (minimum included, maximum excluded). */
+  protected currentPercent = computed(() => Number(this.cashbackDashboard()?.current_percent ?? 0));
 
-    if (!tiers.length) return null;
-
-    return (
-      tiers.find((t) => spent >= t.min_spent && spent <= t.max_spent) ?? tiers[tiers.length - 1]
-    );
-  });
-
-  protected currentPercent = computed(() => this.currentTier()?.percent ?? 0);
-
-  overallProgress = computed(() => {
-    const tiers = this.tiers();
-    const spent = this.totalSpent();
-
-    if (!tiers.length) return 0;
-
-    const totalSegments = tiers.length;
-    const segmentWidth = 100 / totalSegments;
-
-    const currentIndex = tiers.findIndex((t) => spent >= t.min_spent && spent <= t.max_spent);
-
-    if (currentIndex === -1) return 0;
-
-    const current = tiers[currentIndex];
-
-    // 👉 base position
-    const base = currentIndex * segmentWidth;
-
-    const prevMax = currentIndex === 0 ? current.min_spent : tiers[currentIndex - 1].max_spent;
-
-    const range = current.max_spent - prevMax;
-
-    const progressInTier = range > 0 ? (spent - prevMax) / range : 0;
-
-    const percent = base + progressInTier * segmentWidth;
-
-    return Math.max(0, Math.min(100, percent));
-  });
   protected nextTier = computed(() => {
-    const tiers = this.tiers();
-    const spent = this.totalSpent();
-
-    return tiers.find((t) => spent < t.min_spent) ?? null;
+    const spent = Number(this.totalSpent());
+    return this.tiers().find((tier) => spent < Number(tier.min_spent)) ?? null;
   });
 
-  protected tierPosition(index: number): number {
-    const tiers = this.tiers();
-    if (!tiers.length) return 0;
-
-    return (index / tiers.length) * 100;
-  }
-
-  isTierReached(tier: any) {
-    const spent = this.totalSpent();
-    return spent >= tier.max_spent;
-  }
-  isCurrentTier(tier: any) {
-    const spent = this.totalSpent();
-    return spent >= tier.min_spent && spent <= tier.max_spent;
-  }
+  /** How far the spend is between the previous tier's start and the next one's. */
+  protected progressToNext = computed(() => {
+    const next = this.nextTier();
+    if (!next) return 100;
+    const spent = Number(this.totalSpent());
+    const index = this.tiers().indexOf(next);
+    const from = index > 0 ? Number(this.tiers()[index - 1].min_spent) : 0;
+    const range = Number(next.min_spent) - from;
+    return range > 0 ? Math.max(0, Math.min(100, ((spent - from) / range) * 100)) : 0;
+  });
 
   ngOnInit() {
     this.cashbackService.getDashboard().subscribe({

@@ -1,77 +1,47 @@
 <div class="overflow-x-auto">
-  <table class="w-full text-sm text-left border-collapse border border-default">
-    <thead class="bg-gray-100 border-b border-default text-xs">
-      <tr class="text-center">
-        <th *ngIf="showUser()" class="p-3 border-r border-default">User</th>
-        <th class="p-3 border-r border-default">Card</th>
-        <th class="p-3 border-r border-default">Type</th>
-        <th class="p-3 border-r border-default">Merchant</th>
-        <th class="p-3 border-r border-default">Amount</th>
-        <th class="p-3 border-r border-default">Fee</th>
-        <th class="p-3 border-r border-default">Status</th>
-        <th class="p-3">Time</th>
+  <table class="w-full text-left text-sm">
+    <thead class="border-y border-gray-200 text-gray-800">
+      <tr>
+        <th *ngIf="showUser()" class="px-4 py-3">User</th>
+        <th class="px-4 py-3">Card</th>
+        <th class="px-4 py-3">Type</th>
+        <th class="px-4 py-3">Merchant</th>
+        <th class="px-4 py-3 text-right">Amount</th>
+        <th class="px-4 py-3 text-right">Fee</th>
+        <th class="px-4 py-3">Status</th>
+        <th class="px-4 py-3">Time</th>
       </tr>
     </thead>
-    <tbody>
-      <tr
-        *ngFor="let row of rows()"
-        class="border-b border-default hover:bg-gray-50 text-center text-xs"
-      >
-        <td *ngIf="showUser()" class="px-4 py-3 border-r border-default">{{ row.username }}</td>
-        <td class="px-4 py-3 border-r border-default whitespace-nowrap">
-          <span class="font-semibold text-gray-700">{{ row.masked_card }}</span>
-          <span class="block text-[11px] text-gray-400">{{ row.card_name }}</span>
+    <tbody class="divide-y divide-gray-100 text-gray-700">
+      <tr *ngFor="let row of rows()" class="hover:bg-gray-50/70">
+        <td *ngIf="showUser()" class="px-4 py-3.5 align-middle font-medium text-gray-900">{{ row.username }}</td>
+        <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+          <div class="font-mono font-semibold text-gray-900">{{ row.masked_card }}</div>
+          <div class="mt-0.5 text-xs text-gray-400">{{ row.card_name }}</div>
         </td>
-        <td class="px-4 py-3 border-r border-default font-medium">{{ label(row.type) }}</td>
-        <td class="px-4 py-3 border-r border-default">{{ row.merchant || '-' }}</td>
-        <td class="px-4 py-3 border-r border-default whitespace-nowrap">
-          <span
-            class="text-sm font-bold"
-            [ngClass]="{
-              'text-red-600': sign(row) === '-',
-              'text-green-600': sign(row) === '+',
-              'text-gray-700': sign(row) === '',
-            }"
-          >
+        <td class="px-4 py-3.5 align-middle whitespace-nowrap font-medium">{{ label(row.type) | titlecase }}</td>
+        <td class="px-4 py-3.5 align-middle">{{ row.merchant || '—' }}</td>
+        <td class="px-4 py-3.5 align-middle whitespace-nowrap text-right">
+          <span class="text-[15px] font-bold tabular-nums" [ngClass]="{ 'text-red-600': sign(row) === '-', 'text-green-700': sign(row) === '+', 'text-gray-900': sign(row) === '' }">
             {{ sign(row) }}{{ row.amount | number: '1.2-4' }} {{ row.currency || 'USD' }}
           </span>
-          <span
-            *ngIf="row.transaction_currency && row.transaction_currency !== row.currency"
-            class="block text-[11px] text-gray-400"
-          >
+          <div *ngIf="row.transaction_currency && row.transaction_currency !== row.currency" class="text-xs text-gray-400">
             {{ row.transaction_amount | number: '1.2-4' }} {{ row.transaction_currency }}
-          </span>
+          </div>
         </td>
-        <td class="px-4 py-3 border-r border-default">
-          {{ row.fee === null ? '-' : (row.fee | number: '1.2-4') }}
+        <td class="px-4 py-3.5 align-middle text-right tabular-nums">{{ row.fee === null ? '—' : (row.fee | number: '1.2-4') }}</td>
+        <td class="px-4 py-3.5 align-middle">
+          <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="{
+              'bg-amber-50 text-amber-700': row.status === 'pending' || row.status === 'authorized',
+              'bg-green-50 text-green-700': row.status === 'completed',
+              'bg-red-50 text-red-700': row.status === 'failed',
+              'bg-gray-100 text-gray-600': !['pending', 'authorized', 'completed', 'failed'].includes(row.status),
+            }"><span class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ label(row.status) | titlecase }}</span>
         </td>
-        <td class="px-4 py-3 border-r border-default">
-          <span
-            class="px-2 py-1 text-xs rounded font-semibold"
-            [ngClass]="{
-              'bg-yellow-100 text-yellow-700':
-                row.status === 'pending' || row.status === 'authorized',
-              'bg-green-100 text-green-700': row.status === 'completed',
-              'bg-red-100 text-red-700': row.status === 'failed',
-              'bg-gray-100 text-gray-600': ![
-                'pending',
-                'authorized',
-                'completed',
-                'failed',
-              ].includes(row.status),
-            }"
-          >
-            {{ label(row.status) }}
-          </span>
-        </td>
-        <td class="px-4 py-3 whitespace-nowrap">
-          {{ row.transaction_time ? (row.transaction_time | date: 'dd/MM/yyyy HH:mm') : '-' }}
-        </td>
+        <td class="px-4 py-3.5 align-middle whitespace-nowrap text-xs text-gray-500">{{ row.transaction_time ? (row.transaction_time | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
       </tr>
       <tr *ngIf="rows().length === 0">
-        <td [attr.colspan]="showUser() ? 8 : 7" class="p-8 text-center text-gray-400">
-          No transactions found
-        </td>
+        <td [attr.colspan]="showUser() ? 8 : 7" class="p-10 text-center text-sm text-gray-400">No transactions found</td>
       </tr>
     </tbody>
   </table>

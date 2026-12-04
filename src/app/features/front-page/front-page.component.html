@@ -1,129 +1,83 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dashboard</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
-      crossorigin="anonymous"
-    />
-  </head>
-  <body class="font-sans">
-    <div class="p-4 flex flex-col gap-4">
-      @if (dashboard(); as d) {
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-2">
-          <div
-            class="lg:col-span-2 bg-red-600/95 text-white rounded-xl p-6 relative overflow-hidden"
-          >
-            <div class="text-[1rem font-bold]">Total Assets (USD)</div>
-
-            <div class="text-5xl font-bold mt-2 tabular-nums">
-              $<span [countUp]="toNumber(d.total_balance)"></span>
-            </div>
-
-            <div class="flex gap-2 mt-8 flex-wrap">
-              <div
-                class="bg-white/20 px-2 py-4 rounded-lg text-center flex flex-col items-center flex-1 min-w-[80px]"
-              >
-                <div class="text-xs mb-1">Balance</div>
-                <div class="text-xl font-semibold tabular-nums min-w-[80px]">
-                  $<span [countUp]="toNumber(d.available_balance)"></span>
-                </div>
-              </div>
-
-              <div
-                class="bg-white/20 px-2 py-4 rounded-lg text-center flex flex-col items-center flex-1 min-w-[80px]"
-              >
-                <div class="text-xs mb-1">Freeze</div>
-                <div class="text-xl font-semibold tabular-nums min-w-[80px]">
-                  $<span [countUp]="toNumber(d.frozen_balance)"></span>
-                </div>
-              </div>
-
-              <div
-                class="bg-white/20 px-2 py-4 rounded-lg text-center flex flex-col items-center flex-1 min-w-[80px]"
-              >
-                <div class="text-xs mb-1">Total card balance</div>
-                <div class="text-xl font-semibold tabular-nums min-w-[80px]">
-                  $<span [countUp]="toNumber(d.allocated_balance)"></span>
-                </div>
-              </div>
-            </div>
+<div class="flex w-full flex-col gap-y-4">
+  @if (dashboard(); as d) {
+    <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <!-- Assets -->
+      <div class="flex flex-col justify-between gap-5 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 p-6 text-white shadow-sm xl:col-span-7">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <div class="text-sm font-medium text-white/80">Total Assets (USD)</div>
+            <div class="mt-1 text-5xl font-bold tabular-nums">$<span [countUp]="toNumber(d.total_balance)"></span></div>
           </div>
-
-          <div class="md:col-span-2 lg:col-span-2 grid grid-cols-2 gap-1">
-            <div
-              class="bg-white rounded-xl p-4 border border-gray-200 flex justify-between items-center"
-            >
-              <div>
-                <div class="text-sm text-gray-500">Card Opening Limit</div>
-                <div class="text-2xl mt-2">{{ d.card_opening_limit }}</div>
-              </div>
-            </div>
-
-            <div
-              class="bg-white rounded-xl p-4 border border-gray-200 flex justify-between items-center"
-            >
-              <div>
-                <div class="text-sm text-gray-500">Number of Cards Activated</div>
-                <div class="text-2xl mt-2">{{ d.activated_card_count }}</div>
-              </div>
-            </div>
-
-            <div
-              class="bg-white rounded-xl p-4 border border-gray-200 flex justify-between items-center"
-            >
-              <div>
-                <div class="text-sm text-gray-500">User Id / Invitation Code</div>
-                <div class="text-2xl mt-2 flex items-center gap-2">
-                  {{ d.user_id }}
-                  <i class="fa-regular fa-copy text-orange-500 cursor-pointer text-base"></i>
-                </div>
-              </div>
-            </div>
+          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-lg"><i class="fa-solid fa-sack-dollar"></i></span>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="rounded-xl bg-white/15 px-3 py-3">
+            <div class="text-xs text-white/80">Balance</div>
+            <div class="mt-1 text-xl font-semibold tabular-nums">$<span [countUp]="toNumber(d.available_balance)"></span></div>
+          </div>
+          <div class="rounded-xl bg-white/15 px-3 py-3">
+            <div class="text-xs text-white/80">Freeze</div>
+            <div class="mt-1 text-xl font-semibold tabular-nums">$<span [countUp]="toNumber(d.frozen_balance)"></span></div>
+          </div>
+          <div class="rounded-xl bg-white/15 px-3 py-3">
+            <div class="text-xs text-white/80">Total card balance</div>
+            <div class="mt-1 text-xl font-semibold tabular-nums">$<span [countUp]="toNumber(d.allocated_balance)"></span></div>
           </div>
         </div>
-      } @else {
-        <!-- skeleton/loading -->
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-2">
-          <div class="lg:col-span-2 h-56 rounded-xl bg-gray-200 animate-pulse"></div>
-          <div class="lg:col-span-2 h-56 rounded-xl bg-gray-200 animate-pulse"></div>
-          <div class="lg:col-span-1 h-56 rounded-xl bg-gray-200 animate-pulse"></div>
-        </div>
-      }
-      <!-- SYSTEM NOTICE -->
-      <div
-        class="bg-orange-50 text-orange-600 border border-orange-300 rounded-lg p-3 flex items-center gap-2 text-sm"
-      >
-        <i class="fa-solid fa-circle-info"></i>
-        A new number segment will be launched on January 4, 2026. Those interested can contact our
-        sales or customer service for configuration and testing.
       </div>
 
-      <div class="w-full grid grid-cols-1 small_laptop:grid-cols-12 gap-6 pt-4 items-stretch">
-        <div class="w-full small_laptop:col-span-4 max-h-[700px] overflow-y-auto">
-          <div class="w-full max-w-md rounded-xl px-4 shadow-sm">
-            <div class="flex flex-col gap-y-2">
-              <!-- List wrapper -->
-              <div
-                class="w-full max-w-[360px] bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden"
-              >
-                <!-- Header -->
-                <div class="sticky top-0 z-10 bg-white px-4 py-3 border-b border-gray-200">
-                  <div class="flex items-center gap-2 text-red-500 font-semibold text-sm">
-                    <i class="fa fa-bell-o text-sm"></i>
-                    <span>System Announcement</span>
-                  </div>
-                </div>
+      <!-- Account -->
+      <div class="flex flex-col divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white shadow-sm xl:col-span-5">
+        <div class="flex flex-1 items-center gap-4 px-5 py-4">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"><i class="fa-solid fa-id-card"></i></span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-gray-800">Card opening limit</p>
+            <p class="mt-0.5 text-xs text-gray-400">The most cards you can open</p>
+          </div>
+          <span class="text-2xl font-bold tabular-nums text-gray-900">{{ d.card_opening_limit }}</span>
+        </div>
+        <div class="flex flex-1 items-center gap-4 px-5 py-4">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"><i class="fa-solid fa-credit-card"></i></span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-gray-800">Cards activated</p>
+            <p class="mt-0.5 text-xs text-gray-400">Cards currently active</p>
+          </div>
+          <span class="text-2xl font-bold tabular-nums text-gray-900">{{ d.activated_card_count }}</span>
+        </div>
+        <div class="flex flex-1 items-center gap-4 px-5 py-4">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"><i class="fa-solid fa-user-plus"></i></span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-gray-800">Invitation code</p>
+            <p class="mt-0.5 text-xs text-gray-400">Same as your user ID</p>
+          </div>
+          <span class="text-2xl font-bold tabular-nums text-gray-900">{{ d.user_id }}</span>
+          <button type="button" (click)="copyCode(d.user_id)" aria-label="Copy invitation code" title="Copy" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <div class="h-56 animate-pulse rounded-2xl bg-gray-200 xl:col-span-7"></div>
+      <div class="h-56 animate-pulse rounded-2xl bg-gray-200 xl:col-span-5"></div>
+    </div>
+  }
 
-                <!-- List -->
-                <div
-                  class="max-h-[380px] overflow-y-auto px-4 py-3 flex flex-col gap-3 custom-scrollbar"
-                  (scroll)="onAnnouncementScroll($event)"
-                >
+  <!-- SYSTEM NOTICE -->
+  <div class="flex items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-700">
+    <i class="fa-solid fa-circle-info"></i>
+    A new number segment will be launched on January 4, 2026. Those interested can contact our
+    sales or customer service for configuration and testing.
+  </div>
+
+  <div class="grid grid-cols-1 items-stretch gap-4 small_laptop:grid-cols-12">
+    <div class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm small_laptop:col-span-5">
+      <div class="flex items-center gap-2 border-b border-gray-100 px-5 py-4">
+        <i class="fa-solid fa-bell text-red-600"></i>
+        <h3 class="text-base font-bold text-gray-900">System Announcement</h3>
+      </div>
+      <div class="custom-scrollbar flex max-h-[360px] flex-col gap-3 overflow-y-auto p-4" (scroll)="onAnnouncementScroll($event)">
                   <div
                     *ngFor="let item of announcements()"
                     class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:shadow-md transition-all duration-200"
@@ -174,31 +128,17 @@
                   </div>
 
                   <!-- Loading more -->
-                  <div
-                    *ngIf="loadingMoreAnnouncements()"
-                    class="py-3 flex items-center justify-center gap-2 text-xs text-gray-400"
-                  >
-                    <i class="fa fa-spinner fa-spin"></i>
-                    <span>Loading more...</span>
-                  </div>
-
-                  <!-- No more -->
-                  <div
-                    *ngIf="!hasNextAnnouncement() && announcements().length > 0"
-                    class="py-3 text-center text-xs text-gray-400"
-                  >
-                    No more announcements
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div *ngIf="loadingMoreAnnouncements()" class="flex items-center justify-center gap-2 py-3 text-xs text-gray-400">
+          <i class="fa fa-spinner fa-spin"></i><span>Loading more...</span>
         </div>
-        <div class="small_laptop:col-span-8">
-          <app-asset-allocation-chart></app-asset-allocation-chart>
-        </div>
+        <div *ngIf="!hasNextAnnouncement() && announcements().length > 0" class="py-3 text-center text-xs text-gray-400">No more announcements</div>
+        <div *ngIf="announcements().length === 0" class="py-10 text-center text-sm text-gray-400">No announcements</div>
       </div>
-      <app-user-cash-flow-chart></app-user-cash-flow-chart>
     </div>
-  </body>
-</html>
+    <div class="min-w-0 small_laptop:col-span-7">
+      <app-asset-allocation-chart class="block h-full"></app-asset-allocation-chart>
+    </div>
+  </div>
+
+  <app-user-cash-flow-chart></app-user-cash-flow-chart>
+</div>

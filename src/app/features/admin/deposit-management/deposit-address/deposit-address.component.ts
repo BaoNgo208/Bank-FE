@@ -14,7 +14,10 @@ const NETWORKS: Record<string, { value: string; label: string }[]> = {
     { value: 'TRC20', label: 'Tron (TRC20)' },
     { value: 'BEP20', label: 'BNB Smart Chain (BEP20)' },
   ],
-  USDC: [{ value: 'BASE', label: 'Base' }],
+  USDC: [
+    { value: 'BASE', label: 'Base' },
+    { value: 'BEP20', label: 'BNB Smart Chain (BEP20)' },
+  ],
 };
 
 @Component({
@@ -42,9 +45,10 @@ export class DepositAddressComponent {
     return NETWORKS[this.form.controls.currency.value] ?? [];
   }
 
-  /** Only one address per network is allowed. */
+  /** Only one address per currency and network is allowed. */
   get networkTaken(): boolean {
-    return this.addresses().some((item) => item.network === this.form.controls.network.value);
+    const { currency, network } = this.form.getRawValue();
+    return this.addresses().some((item) => item.currency === currency && item.network === network);
   }
 
   ngOnInit() {
@@ -90,8 +94,8 @@ export class DepositAddressComponent {
   async remove(item: DepositAddressResponse) {
     const answer = await Swal.fire({
       icon: 'warning',
-      title: `Delete the ${item.network} address?`,
-      text: `Users can no longer deposit on ${item.network} until a new address is added.`,
+      title: `Delete the ${item.currency} ${item.network} address?`,
+      text: `Users can no longer deposit ${item.currency} on ${item.network} until a new address is added.`,
       showCancelButton: true,
       confirmButtonText: 'Delete',
       confirmButtonColor: '#dc2626',

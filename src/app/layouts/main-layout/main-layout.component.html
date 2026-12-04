@@ -12,7 +12,7 @@
     target="_blank"
     rel="noopener noreferrer"
     aria-label="Chat with us on Telegram"
-    class="fixed right-4 bottom-4 small_laptop:left-4 z-[99999] group md:right-6 md:bottom-6"
+    class="fixed right-4 bottom-4 w-fit z-30 group md:bottom-6 small_laptop:right-auto small_laptop:left-4"
   >
     <!-- button -->
     <div
@@ -44,7 +44,7 @@
   </div>
 
   <!-- DESKTOP SIDEBAR -->
-  <div class="hidden small_laptop:block w-[15%] border-r bg-white shrink-0">
+  <div class="hidden small_laptop:block w-60 border-r bg-white shrink-0">
     <app-sidebar-component (closeSidebar)="closeSidebar()"></app-sidebar-component>
   </div>
 
@@ -56,14 +56,8 @@
     </div>
 
     <!-- CONTENT -->
-    <div class="flex-1 overflow-y-auto bg-white">
+    <div class="flex-1 overflow-y-auto bg-[#f5f7fb] px-3 py-4">
       <router-outlet></router-outlet>
     </div>
   </div>
 </div>
-
-<app-external-address-modal
-  *ngIf="askForAddress()"
-  (created)="dismissAddress()"
-  (cancelled)="dismissAddress()"
-></app-external-address-modal>

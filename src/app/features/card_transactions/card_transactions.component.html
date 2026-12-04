@@ -1,81 +1,52 @@
-<div class="h-full w-full px-3 py-2 flex flex-col gap-y-5 overflow-auto">
-  <form [formGroup]="searchForm" (ngSubmit)="onSearch()">
-    <div class="w-full flex flex-col gap-y-5 bg-white p-4 border border-gray-200 rounded-xl">
-      <div class="w-full flex flex-wrap items-center gap-3 text-[0.85rem]">
-        <div class="flex items-center gap-2">
-          <span class="text-gray-600">Last 4 digits</span>
-          <input
-            formControlName="last4"
-            type="text"
-            maxlength="4"
-            placeholder="Card last 4 digits"
-            class="h-9 px-3 border border-gray-300 rounded"
-          />
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-gray-600">Merchant</span>
-          <input
-            formControlName="merchant"
-            type="text"
-            placeholder="Merchant name"
-            class="h-9 px-3 border border-gray-300 rounded"
-          />
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-gray-600">Type</span>
-          <select formControlName="type" class="h-9 px-3 border border-gray-300 rounded">
-            <option [ngValue]="null">Please ...</option>
-            <option *ngFor="let value of types" [value]="value">{{ label(value) }}</option>
-          </select>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-gray-600">Status</span>
-          <select formControlName="status" class="h-9 px-3 border border-gray-300 rounded">
-            <option [ngValue]="null">Please ...</option>
-            <option *ngFor="let value of statuses" [value]="value">{{ label(value) }}</option>
-          </select>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-gray-600">Time</span>
-          <div class="flex items-center border border-gray-300 rounded overflow-hidden">
-            <input type="date" formControlName="fromTime" class="h-9 px-2 outline-none" />
-            <span class="px-2 text-gray-400">-</span>
-            <input type="date" formControlName="toTime" class="h-9 px-2 outline-none" />
-          </div>
-          <span *ngIf="searchForm.errors?.['invalidDateRange']" class="text-red-500 text-xs"
-            >From date must be before To date</span
-          >
-        </div>
-      </div>
-      <div class="w-full flex gap-x-2 text-[0.8rem]">
-        <button
-          type="submit"
-          [disabled]="searchForm.invalid"
-          class="h-9 px-3 bg-red-600 text-white rounded flex items-center gap-2 disabled:bg-gray-300"
-        >
-          <i class="fa-solid fa-magnifying-glass"></i> Search
-        </button>
-        <button type="button" (click)="onReset()" class="h-9 px-3 bg-red-600 text-white rounded">
-          Reset
-        </button>
-        <button
-          type="button"
-          (click)="sync(true)"
-          [disabled]="syncing()"
-          class="h-9 px-3 ml-auto bg-gray-100 text-gray-700 rounded flex items-center gap-2 disabled:opacity-50"
-        >
-          <i class="fa-solid fa-rotate" [class.fa-spin]="syncing()"></i> Refresh
-        </button>
+<div class="flex w-full flex-col gap-y-4">
+  <form [formGroup]="searchForm" (ngSubmit)="onSearch()" class="rounded-2xl border border-gray-200 bg-white shadow-sm p-4">
+    <div class="flex flex-wrap items-end gap-3">
+      <label class="min-w-[150px] flex-1">
+        <span class="mb-1.5 block text-sm font-semibold text-gray-700">Card number</span>
+        <input formControlName="last4" type="text" maxlength="4" placeholder="Last 4 digits" class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100" />
+      </label>
+      <label class="min-w-[150px] flex-1">
+        <span class="mb-1.5 block text-sm font-semibold text-gray-700">Merchant</span>
+        <input formControlName="merchant" type="text" placeholder="Search merchant" class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100" />
+      </label>
+      <label class="w-44">
+        <span class="mb-1.5 block text-sm font-semibold text-gray-700">Type</span>
+        <select formControlName="type" class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100">
+          <option [ngValue]="null">All</option>
+          <option *ngFor="let value of types" [value]="value">{{ label(value) | titlecase }}</option>
+        </select>
+      </label>
+      <label class="w-44">
+        <span class="mb-1.5 block text-sm font-semibold text-gray-700">Status</span>
+        <select formControlName="status" class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100">
+          <option [ngValue]="null">All</option>
+          <option *ngFor="let value of statuses" [value]="value">{{ label(value) | titlecase }}</option>
+        </select>
+      </label>
+      <label class="w-40">
+        <span class="mb-1.5 block text-sm font-semibold text-gray-700">From date</span>
+        <input formControlName="fromTime" type="date" class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100" />
+      </label>
+      <label class="w-40">
+        <span class="mb-1.5 block text-sm font-semibold text-gray-700">To date</span>
+        <input formControlName="toTime" type="date" class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100" />
+      </label>
+      <div class="flex gap-2">
+        <button type="submit" [disabled]="searchForm.invalid" class="flex h-10 items-center gap-2 rounded-lg bg-red-600 px-4 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-300"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+        <button type="button" (click)="onReset()" class="flex h-10 items-center gap-2 rounded-lg border border-gray-200 px-4 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50">Reset</button>
+        <button type="button" (click)="sync(true)" [disabled]="syncing()" class="flex h-10 items-center gap-2 rounded-lg border border-gray-200 px-4 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"><i class="fa-solid fa-rotate text-xs" [class.fa-spin]="syncing()"></i> Refresh</button>
       </div>
     </div>
+    <p *ngIf="searchForm.errors?.['invalidDateRange']" class="mt-2 text-xs text-red-500">From date must be before To date</p>
   </form>
-  <div class="rounded-base border border-default bg-white">
+
+  <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+      <h3 class="text-base font-bold text-gray-900">Card transactions</h3>
+    </div>
     <app-transaction-table [rows]="rows()"></app-transaction-table>
-    <app-pagination
-      [page]="page()"
-      [pageSize]="pageSize()"
-      [totalItems]="totalItems()"
-      (pageChange)="onPageChange($event)"
-    ></app-pagination>
+    <div class="border-t border-gray-100">
+      <app-pagination [page]="page()" [pageSize]="pageSize()" [totalItems]="totalItems()" (pageChange)="onPageChange($event)"></app-pagination>
+    </div>
   </div>
 </div>

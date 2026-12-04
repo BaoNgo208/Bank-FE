@@ -1,348 +1,143 @@
-<div class="h-full w-full flex flex-col gap-y-5 overflow-auto">
-  <!--  TOP TOOLBAR -->
-  <form [formGroup]="searchForm">
-    <div
-      class="w-full flex flex-col gap-y-5 bg-white border border-gray-200 rounded-xl p-4 justify-center"
-    >
-      <div class="w-full flex flex-wrap sm:flex-row items-center gap-2 text-[0.85rem]">
-        <div class="flex items-center gap-2">
-          <span class="text-gray-600">Order number</span>
-          <input
-            formControlName="orderNo"
-            type="text"
-            placeholder="Please enter your order number"
-            class="h-9 px-3 border border-gray-300 rounded"
-          />
-        </div>
-
-        <div class="flex items-center gap-2">
-          <span class="text-gray-600">username</span>
-          <input
-            formControlName="username"
-            type="text"
-            placeholder="Please enter username"
-            class="h-9 px-3 border border-gray-300 rounded"
-          />
-        </div>
-
-        <div class="flex items-center gap-2">
-          <span class="text-gray-600">status</span>
-          <select formControlName="status" class="h-9 px-3 border border-gray-300 rounded">
-            <option [ngValue]="null">Please ...</option>
-            <option class="text-green-600" [ngValue]="DepositOrderStatus.SUCCESS">SUCCESS</option>
-            <option class="text-red-600" [ngValue]="DepositOrderStatus.FAILED">FAILED</option>
-
-            <option class="text-yellow-600" [ngValue]="DepositOrderStatus.PENDING">PENDING</option>
-          </select>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <span class="text-gray-600">Creation time</span>
-          <div class="flex items-center border border-gray-300 rounded overflow-hidden">
-            <input type="date" formControlName="fromTime" class="h-9 px-2 outline-none" />
-            <span class="px-2 text-gray-400">-</span>
-            <input type="date" formControlName="toTime" class="h-9 px-2 outline-none" />
-            <!-- ERROR -->
-            <div *ngIf="searchForm.errors?.['invalidDateRange']" class="text-red-500 text-xs mt-1">
-              From date must be before To date
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="w-full flex gap-x-2 text-[0.8rem]">
-        <button
-          type="button"
-          (click)="onSearchClick()"
-          [disabled]="searchForm.invalid"
-          class="h-9 px-3 bg-red-600 text-white rounded transition flex items-center gap-2 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed"
-        >
+<div class="flex w-full flex-col gap-y-4">
+  <form [formGroup]="searchForm" (ngSubmit)="onSearch()" class="rounded-xl border border-gray-200 bg-white p-4">
+    <div class="flex flex-wrap items-end gap-3">
+      <label class="min-w-[160px] flex-1">
+        <span class="mb-1.5 block text-sm font-semibold text-gray-700">Order number</span>
+        <input formControlName="orderNo" type="text" placeholder="Search order" class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100" />
+      </label>
+      <label class="min-w-[160px] flex-1">
+        <span class="mb-1.5 block text-sm font-semibold text-gray-700">Username</span>
+        <input formControlName="username" type="text" placeholder="Search user" class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100" />
+      </label>
+      <label class="w-40">
+        <span class="mb-1.5 block text-sm font-semibold text-gray-700">Status</span>
+        <select formControlName="status" class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100">
+          <option [ngValue]="null">All</option>
+          <option [ngValue]="statuses.PENDING">Pending</option>
+          <option [ngValue]="statuses.SUCCESS">Success</option>
+          <option [ngValue]="statuses.FAILED">Failed</option>
+        </select>
+      </label>
+      <label class="w-40">
+        <span class="mb-1.5 block text-sm font-semibold text-gray-700">From date</span>
+        <input formControlName="fromTime" type="date" class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100" />
+      </label>
+      <label class="w-40">
+        <span class="mb-1.5 block text-sm font-semibold text-gray-700">To date</span>
+        <input formControlName="toTime" type="date" class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100" />
+      </label>
+      <div class="flex gap-2">
+        <button type="submit" [disabled]="searchForm.invalid" class="flex h-10 items-center gap-2 rounded-lg bg-red-600 px-4 text-sm font-medium text-white hover:bg-red-700 disabled:bg-gray-300">
           <i class="fa-solid fa-magnifying-glass"></i> Search
         </button>
-
-        <button
-          type="button"
-          (click)="onReset()"
-          [disabled]="searchForm.invalid"
-          class="h-9 px-3 bg-red-600 text-white rounded transition flex items-center gap-2 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed"
-        >
-          Reset
-        </button>
+        <button type="button" (click)="onReset()" class="h-10 rounded-lg border border-gray-200 px-4 text-sm font-medium text-gray-600 hover:bg-gray-50">Reset</button>
       </div>
     </div>
+    <p *ngIf="searchForm.errors?.['invalidDateRange']" class="mt-2 text-xs text-red-500">From date must be before To date</p>
   </form>
-  <div class="rounded-base border border-default bg-neutral-primary">
-    <!-- TABLE -->
+
+  <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
+    <div class="flex items-center justify-between px-4 py-3.5">
+      <h3 class="text-base font-bold text-gray-900">Deposit orders</h3>
+      <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">{{ totalItems() }} orders</span>
+    </div>
     <div class="overflow-x-auto">
-      <table class="w-full text-sm text-left border-collapse border border-default">
-        <!-- HEADER -->
-        <thead class="border-b bg-gray-50">
-          <tr class="text-gray-600">
-            <th class="px-3 py-3 border-r border-default">Order no</th>
-            <th class="px-3 py-3 border-r border-default">User id</th>
-            <th class="px-3 py-3 border-r border-default">Username</th>
-            <th class="px-3 py-3 border-r border-default">Image urls</th>
-            <th class="px-3 py-3 border-r border-default">Currency</th>
-            <th class="px-3 py-3 border-r border-default">Network</th>
-            <th class="px-3 py-3 border-r border-default">Amount</th>
-            <th class="px-3 py-3 border-r border-default">Fee</th>
-            <th class="px-3 py-3 border-r border-default">Expected amount</th>
-            <th class="px-3 py-3 border-r border-default">From address (user)</th>
-            <th class="px-3 py-3 border-r border-default">Receiving address (ours)</th>
-            <th class="px-3 py-3 border-r border-default">Status</th>
-            <th class="px-3 py-3 border-r border-default">Updated at</th>
-            <th class="px-3 py-3 border-r border-default">Action</th>
+      <table class="w-full text-left text-sm">
+        <thead class="border-y border-gray-200 bg-gray-50 text-xs text-gray-500">
+          <tr>
+            <th class="px-4 py-3 font-semibold">Order</th>
+            <th class="px-4 py-3 font-semibold">User</th>
+            <th class="px-4 py-3 font-semibold">Network</th>
+            <th class="px-4 py-3 font-semibold text-right">Amount</th>
+            <th class="px-4 py-3 font-semibold">Addresses</th>
+            <th class="px-4 py-3 font-semibold">Proof</th>
+            <th class="px-4 py-3 font-semibold">Status</th>
+            <th class="px-4 py-3 font-semibold text-right">Action</th>
           </tr>
         </thead>
-
-        <!-- BODY -->
-        <tbody>
-          <tr *ngIf="isLoading()">
-            <td colspan="14" class="px-3 py-8 text-center text-gray-500">Loading...</td>
-          </tr>
-
-          <tr *ngIf="!isLoading() && orders().length === 0">
-            <td colspan="14" class="px-3 py-8 text-center text-gray-500">No data found</td>
-          </tr>
-
-          <tr *ngFor="let row of orders(); let i = index" class="border-b hover:bg-gray-50">
-            <!-- ORDER NO -->
-            <td class="px-3 py-3 border-r border-default font-medium">
-              {{ row.order_no }}
+        <tbody class="divide-y divide-gray-100 text-gray-700">
+          <tr *ngFor="let row of orders()" class="hover:bg-gray-50/70">
+            <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+              <button type="button" (click)="copy(row.order_no)" title="Copy order number" class="font-mono text-sm font-semibold text-gray-900 hover:text-red-600">{{ row.order_no }}</button>
+              <div class="mt-0.5 text-xs text-gray-400">{{ row.updated_at | date: 'dd/MM/yyyy HH:mm' }}</div>
             </td>
-
-            <!-- USER ID -->
-            <td class="px-3 py-3 border-r border-default">
-              {{ row.user_id }}
-            </td>
-
-            <!-- USER name -->
-            <td class="px-4 py-3 border-r border-default">
-              <span class="px-2 py-1 text-xs text-blue-600 rounded">
-                {{ row.username }}
-              </span>
-            </td>
-
-            <!-- IMAGE URLS -->
-            <td class="px-4 py-3 max-w-[220px] border-r border-default">
-              <div class="flex items-center gap-2 min-w-0 group">
-                <span
-                  class="min-w-0 flex-1 truncate px-2 py-1 text-xs text-blue-600 rounded cursor-pointer hover:underline"
-                  (click)="openImageUrlsModal(row.image_urls); $event.stopPropagation()"
-                  title="Click to view images"
-                >
-                  {{ row.image_urls }}
-                </span>
-
-                <i
-                  class="fa fa-copy shrink-0 text-gray-400 cursor-pointer opacity-0 group-hover:opacity-100 transition hover:text-gray-700"
-                  (click)="copyImageUrlsRecord(row.image_urls); $event.stopPropagation()"
-                ></i>
+            <td class="px-4 py-3.5 align-middle">
+              <div class="flex items-center gap-2.5">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-50 text-xs font-bold uppercase text-red-600">{{ (row.username || '?').charAt(0) }}</span>
+                <div>
+                  <div class="font-medium text-gray-900">{{ row.username }}</div>
+                  <div class="text-xs text-gray-400">ID {{ row.user_id }}</div>
+                </div>
               </div>
             </td>
-
-            <!-- CURRENCY -->
-            <td class="px-4 py-3 border-r border-default">
-              <span class="px-2 py-1 text-xs bg-blue-100 text-blue-600 rounded">
-                {{ row.currency }}
-              </span>
+            <td class="px-4 py-3.5 align-middle">
+              <span class="rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">{{ row.network }}</span>
             </td>
-
-            <!-- NETWORK -->
-            <td
-              class="px-4 py-3 border-r border-default"
-              [ngClass]="{
-                'text-yellow-600 bg-yellow-100':
-                  row.network === 'Tron (TRC20)' || row.network === 'TRC20',
-                'text-green-600 bg-green-100':
-                  row.network === 'ETH (ERC20)' || row.network === 'ERC20',
-              }"
-            >
-              <span class="px-2 py-1 text-xs rounded">
-                {{ row.network }}
-              </span>
+            <td class="px-4 py-3.5 align-middle whitespace-nowrap text-right">
+              <div class="text-[15px] font-bold tabular-nums text-gray-900">{{ row.amount | number: '1.2-4' }} <span class="text-xs font-semibold text-gray-500">{{ row.currency }}</span></div>
+              <div class="mt-0.5 text-xs text-gray-400">Credit {{ row.expected_amount | number: '1.2-4' }} · Fee {{ row.fee | number: '1.2-4' }}</div>
             </td>
-
-            <!-- AMOUNT -->
-            <td class="px-3 py-3 border-r border-default">
-              {{ row.amount | number: '1.2-4' }}
-            </td>
-
-            <!-- FEE -->
-            <td class="px-3 py-3 border-r border-default">
-              {{ row.fee | number: '1.2-4' }}
-            </td>
-
-            <!-- EXPECTED AMOUNT -->
-            <td class="px-3 py-3 border-r border-default font-medium">
-              {{ row.expected_amount | number: '1.2-4' }}
-            </td>
-
-            <!-- ADDRESSES -->
-            <td
-              class="px-3 py-3 border-r border-default max-w-[200px] truncate font-mono text-xs"
-              [title]="row.source_address"
-            >
-              {{ row.source_address }}
-            </td>
-            <td
-              class="px-3 py-3 border-r border-default max-w-[200px] truncate font-mono text-xs font-semibold"
-              [title]="row.destination_address"
-            >
-              {{ row.destination_address }}
-            </td>
-
-            <!-- STATUS -->
-            <td class="px-3 py-3 border-r border-default font-medium">
-              <span
-                class="px-2 py-1 rounded-full text-xs font-semibold"
-                [ngClass]="{
-                  'text-yellow-600 bg-yellow-100': row.status === 'PENDING',
-                  'text-green-600 bg-green-100': row.status === 'SUCCESS',
-                  'text-red-600 bg-red-100': row.status === 'FAILED',
-                }"
-              >
-                {{ row.status }}
-              </span>
-            </td>
-
-            <!-- UPDATED -->
-            <td class="px-3 py-3 border-r border-default">
-              {{ row.updated_at | date: 'dd/MM/yyyy HH:mm' }}
-            </td>
-
-            <!-- ACTION -->
-            <td class="px-4 py-3 border-l border-default">
-              <button
-                type="button"
-                (click)="toggleDropdown(i, $event)"
-                class="px-3 py-1 text-xs bg-gray-200 rounded hover:bg-gray-300"
-              >
-                Action
+            <td class="px-4 py-3.5 align-middle">
+              <div class="flex flex-col gap-1">
+              @if (row.source_address) {
+              <button type="button" (click)="copy(row.source_address)" [title]="row.source_address" class="group flex items-center gap-2 whitespace-nowrap text-left hover:text-red-600">
+                <span class="w-11 shrink-0 text-sm text-gray-500">From</span><span class="font-mono text-[15px] font-medium text-gray-900">{{ short(row.source_address) }}</span>
+                <i class="fa-regular fa-copy text-sm text-gray-400 group-hover:text-red-500"></i>
               </button>
+              }
+              <button type="button" (click)="copy(row.destination_address)" [title]="row.destination_address" class="group flex items-center gap-2 whitespace-nowrap text-left hover:text-red-600">
+                <span class="w-11 shrink-0 text-sm text-gray-500">To</span><span class="font-mono text-[15px] font-medium text-gray-900">{{ short(row.destination_address) }}</span>
+                <i class="fa-regular fa-copy text-sm text-gray-400 group-hover:text-red-500"></i>
+              </button>
+              </div>
             </td>
+            <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+              <button type="button" *ngIf="row.image_urls?.length; else noProof" (click)="preview.set(row.image_urls)" class="cursor-zoom-in" title="View the payment proof">
+                <img [src]="row.image_urls?.[0]" alt="Payment proof" class="h-10 w-10 rounded-lg border border-gray-200 object-cover hover:border-red-400" />
+              </button>
+              <ng-template #noProof><span class="text-xs text-gray-400">None</span></ng-template>
+            </td>
+            <td class="px-4 py-3.5 align-middle">
+              <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="{
+                  'bg-amber-50 text-amber-700': row.status === 'PENDING',
+                  'bg-green-50 text-green-700': row.status === 'SUCCESS',
+                  'bg-red-50 text-red-700': row.status === 'FAILED',
+                }">
+                <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+                {{ row.status === 'PENDING' ? 'Pending' : row.status === 'SUCCESS' ? 'Success' : 'Failed' }}
+              </span>
+              <div *ngIf="row.admin_note" class="mt-1 max-w-[180px] truncate text-xs text-gray-500" [title]="row.admin_note">{{ row.admin_note }}</div>
+            </td>
+            <td class="px-4 py-3.5 align-middle whitespace-nowrap text-right">
+              <ng-container *ngIf="row.status === 'PENDING'; else done">
+                <button type="button" (click)="decide(row, true)" class="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700">Approve</button>
+                <button type="button" (click)="decide(row, false)" class="ml-2 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Reject</button>
+              </ng-container>
+              <ng-template #done><span class="text-gray-300">—</span></ng-template>
+            </td>
+          </tr>
+          <tr *ngIf="orders().length === 0">
+            <td colspan="8" class="p-10 text-center text-sm text-gray-400">{{ loading() ? 'Loading...' : 'No records found' }}</td>
           </tr>
         </tbody>
       </table>
-
-      <app-pagination
-        [page]="depositPage"
-        [pageSize]="depositPageSize"
-        [totalItems]="depositTotalItems()"
-        (pageChange)="onDepositPageChange($event)"
-        (pageSizeChange)="onDepositPageSizeChange($event)"
-      ></app-pagination>
+    </div>
+    <div class="border-t border-gray-100">
+      <app-pagination [page]="page()" [pageSize]="pageSize()" [totalItems]="totalItems()" (pageChange)="onPageChange($event)"></app-pagination>
     </div>
   </div>
 </div>
 
-<!-- FLOATING DROPDOWN -->
-<div
-  *ngIf="openDropdownIndex !== null"
-  [ngStyle]="{
-    position: 'fixed',
-    top: dropdownPosition.top + 'px',
-    left: dropdownPosition.left + 'px',
-    'z-index': 9999,
-  }"
-  class="w-32 bg-white border rounded shadow-lg text-sm"
-  (click)="$event.stopPropagation()"
->
-  <button
-    type="button"
-    class="block w-full text-left px-3 py-2 text-green-600 hover:bg-gray-100"
-    (click)="openNoteInput(openDropdownIndex, DepositOrderStatus.SUCCESS, $event)"
-  >
-    Success
-  </button>
+<app-order-decision-modal
+  *ngIf="decision() as current"
+  [title]="current.title"
+  [effect]="current.effect"
+  [approve]="current.approve"
+  [details]="current.details"
+  [images]="current.images"
+  [saving]="saving()"
+  (confirmed)="submit($event)"
+  (cancelled)="decision.set(null)"
+></app-order-decision-modal>
 
-  <button
-    type="button"
-    class="block w-full text-left px-3 py-2 text-red-600 hover:bg-gray-100"
-    (click)="openNoteInput(openDropdownIndex, DepositOrderStatus.FAILED, $event)"
-  >
-    Failed
-  </button>
-</div>
-
-<!-- FLOATING NOTE INPUT -->
-<div
-  *ngIf="openNoteIndex !== null"
-  [ngStyle]="{
-    position: 'fixed',
-    top: notePosition.top + 'px',
-    left: notePosition.left + 'px',
-  }"
-  class="w-72 p-3 border rounded bg-white shadow-lg"
-  (click)="$event.stopPropagation()"
->
-  <input
-    type="text"
-    [value]="adminNote"
-    (input)="adminNote = $any($event.target).value"
-    placeholder="Nhập admin note..."
-    class="w-full border rounded px-2 py-1 text-xs mb-2"
-  />
-
-  <div class="flex gap-2 justify-end">
-    <button
-      type="button"
-      class="px-2 py-1 bg-blue-500 text-white text-xs rounded"
-      (click)="displayConfirmModal()"
-    >
-      Confirm
-    </button>
-
-    <button type="button" class="px-2 py-1 bg-gray-300 text-xs rounded" (click)="cancelNote()">
-      Cancel
-    </button>
-  </div>
-</div>
-
-<div
-  *ngIf="showImageModal"
-  class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-  (click)="closeImageUrlsModal()"
->
-  <div
-    class="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-xl bg-white p-5 shadow-lg"
-    (click)="$event.stopPropagation()"
-  >
-    <div class="mb-4 flex items-center justify-between">
-      <h3 class="text-lg font-semibold text-gray-800">Image URLs</h3>
-
-      <button
-        type="button"
-        class="text-gray-500 hover:text-gray-800"
-        (click)="closeImageUrlsModal()"
-      >
-        <i class="fa fa-times"></i>
-      </button>
-    </div>
-
-    <div *ngIf="selectedImageUrls.length > 0; else noImages" class="flex flex-col gap-4">
-      <div *ngFor="let url of selectedImageUrls" class="rounded-lg border border-gray-200 p-3">
-        <img
-          [src]="url"
-          alt="Image"
-          class="max-h-[420px] w-full rounded object-contain bg-gray-100"
-        />
-
-        <p class="mt-2 break-all text-xs text-gray-500">
-          {{ url }}
-        </p>
-      </div>
-    </div>
-
-    <ng-template #noImages>
-      <p class="text-sm text-gray-500">Không có ảnh để hiển thị.</p>
-    </ng-template>
-  </div>
-</div>
-
-<app-confirm-modal
-  [visible]="this.showConfirmModal()"
-  content="Are you sure you want to perform this action?"
-  [onConfirm]="handleConfirmUpdate"
-  (cancel)="this.showConfirmModal.set(false)"
-></app-confirm-modal>
+<app-image-preview *ngIf="preview() as images" [images]="images" (closed)="preview.set(null)"></app-image-preview>

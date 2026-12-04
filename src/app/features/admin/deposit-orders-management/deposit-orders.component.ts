@@ -1,283 +1,178 @@
-import { Component, HostListener, inject, OnDestroy, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
-import { DepositService } from './services/deposit.service';
-import { DepositOrderListAdminResponse, DepositOrderStatus } from './types/deposit.type';
-import Swal from 'sweetalert2';
-import { CommonModule } from '@angular/common';
+import { finalize, Subscription } from 'rxjs';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { dateRangeValidator } from '../../../utils/form-validator.util';
+import { ImagePreviewComponent } from '../shared/image-preview/image-preview.component';
 import { toUtcEndOfDay, toUtcStartOfDay } from '../../../utils/utc.util';
-import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
-import { finalize, Subscription } from 'rxjs';
+import {
+  OrderDecisionModalComponent,
+  OrderDetail,
+} from '../shared/order-decision-modal/order-decision-modal.component';
+import { DepositService } from './services/deposit.service';
+import { DepositOrderListAdminResponse, DepositOrderStatus } from './types/deposit.type';
+
+
+interface Decision {
+  orderNo: string;
+  approve: boolean;
+  title: string;
+  effect: string;
+  details: OrderDetail[];
+  images: string[] | null;
+}
 
 @Component({
   selector: 'admin-deposit-orders-component',
-  imports: [ReactiveFormsModule, CommonModule, PaginationComponent, ConfirmModalComponent],
+  imports: [
+    ReactiveFormsModule,
+    CommonModule,
+    PaginationComponent,
+    OrderDecisionModalComponent,
+    ImagePreviewComponent,
+  ],
   templateUrl: './deposit-orders.component.html',
 })
 export class DepositOrdersComponent implements OnDestroy {
   private fb = inject(FormBuilder);
   private toast = inject(ToastrService);
-  private depositService = inject(DepositService);
-  private loadSubscription?: Subscription;
-  private readonly BLOCK_UPDATE_STATUSES = new Set<DepositOrderStatus>([
-    DepositOrderStatus.SUCCESS,
-    DepositOrderStatus.FAILED,
-  ]);
+  private service = inject(DepositService);
+  private request?: Subscription;
 
-  @HostListener('document:click')
-  onDocumentClick() {
-    this.openDropdownIndex = null;
-  }
+  readonly statuses = DepositOrderStatus;
 
-  depositPage = 1;
-
-  depositPageSize = 15;
-  depositTotalItems = signal(0);
   orders = signal<DepositOrderListAdminResponse[]>([]);
-  isLoading = signal(false);
-
-  openNoteIndex: number | null = null;
-  DepositOrderStatus = DepositOrderStatus;
-  selectedStatus: DepositOrderStatus | null = null;
-  dropdownPosition = { top: 0, left: 0 };
-  notePosition = {
-    top: 0,
-    left: 0,
-  };
-  openDropdownIndex: number | null = null;
-  adminNote: string = '';
-  isSearching = false;
-
-  showImageModal = false;
-  selectedImageUrls: string[] = [];
-  showConfirmModal = signal(false);
+  loading = signal(false);
+  saving = signal(false);
+  decision = signal<Decision | null>(null);
+  preview = signal<string[] | null>(null);
+  page = signal(1);
+  pageSize = signal(15);
+  totalItems = signal(0);
 
   searchForm = this.fb.group(
     {
       orderNo: [''],
       username: [''],
-      status: [null],
-      fromTime: [null],
-      toTime: [null],
+      status: [null as DepositOrderStatus | null],
+      fromTime: [null as string | null],
+      toTime: [null as string | null],
     },
     { validators: dateRangeValidator },
   );
+  // Applied only after Search, so paging keeps the same filters.
+  private filters = {};
 
   ngOnInit() {
-    this.loadOrdersPage();
+    this.load();
   }
 
-  ngOnDestroy(): void {
-    this.loadSubscription?.unsubscribe();
-  }
-
-  openImageUrlsModal(value: string | string[] | null | undefined): void {
-    this.selectedImageUrls = this.parseImageUrls(value);
-    this.showImageModal = true;
-  }
-
-  closeImageUrlsModal(): void {
-    this.showImageModal = false;
-    this.selectedImageUrls = [];
-  }
-
-  private parseImageUrls(value: string | string[] | null | undefined): string[] {
-    if (!value) return [];
-
-    if (Array.isArray(value)) {
-      return value.filter(Boolean);
-    }
-
-    return value
-      .split(',')
-      .map((url) => url.trim())
-      .filter(Boolean);
-  }
-
-  onSearchClick() {
-    this.depositPage = 1;
-    this.onSearch();
+  ngOnDestroy() {
+    this.request?.unsubscribe();
   }
 
   onSearch() {
-    this.isSearching = true;
-    this.loadOrdersPage();
-  }
-
-  copyImageUrlsRecord(value: string | null | undefined) {
-    if (!value) return;
-
-    navigator.clipboard.writeText(value);
-
-    this.toast.success('Copied to clipboard');
+    if (this.searchForm.invalid) return;
+    const f = this.searchForm.getRawValue();
+    this.filters = {
+      orderNo: f.orderNo?.trim() || undefined,
+      username: f.username?.trim() || undefined,
+      status: f.status ?? undefined,
+      fromTime: toUtcStartOfDay(f.fromTime),
+      toTime: toUtcEndOfDay(f.toTime),
+    };
+    this.page.set(1);
+    this.load();
   }
 
   onReset() {
-    this.isSearching = false;
-
-    // 1. Reset form
-    this.searchForm.reset({
-      orderNo: '',
-      username: '',
-      status: null,
-      fromTime: null,
-      toTime: null,
-    });
-
-    // 2. Reset page về 1
-    this.depositPage = 1;
-
-    this.loadOrdersPage();
+    this.searchForm.reset({ orderNo: '', username: '' });
+    this.filters = {};
+    this.page.set(1);
+    this.load();
   }
 
-  displayConfirmModal() {
-    this.showConfirmModal.set(true);
+  onPageChange(page: number) {
+    this.page.set(page);
+    this.load();
   }
 
-  handleConfirmUpdate = () => {
-    const index = this.openNoteIndex;
+  /** Keeps both ends of an address, which is what people compare. */
+  short(value: string | null | undefined): string {
+    if (!value) return '-';
+    return value.length > 16 ? `${value.slice(0, 6)}…${value.slice(-6)}` : value;
+  }
 
-    if (index === null) return;
+  copy(value: string) {
+    navigator.clipboard.writeText(value);
+    this.toast.success('Copied to clipboard');
+  }
 
-    this.confirmUpdate(index);
-  };
-
-  confirmUpdate(index: number, event?: MouseEvent) {
-    event?.stopPropagation();
-    if (!this.selectedStatus) return;
-    const order = this.orders()[index];
-
-    if (!order) return;
-
-    const orderNo = order.order_no;
-    const status = this.selectedStatus;
-
-    const request = {
-      status,
-      admin_note: this.adminNote,
-    };
-
-    this.depositService.updateDepositStatus(orderNo, request).subscribe({
-      next: () => {
-        this.orders.update((orders) =>
-          orders.map((item) => (item.order_no === orderNo ? { ...item, status } : item)),
-        );
-
-        this.openNoteIndex = null;
-        this.selectedStatus = null;
-        this.openDropdownIndex = null;
-        this.adminNote = '';
-
-        this.toast.success('Update order successfully');
-      },
-
-      error: (err) => {
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: err?.error?.message,
-          confirmButtonText: 'OK',
-        });
-      },
+  decide(order: DepositOrderListAdminResponse, approve: boolean) {
+    this.decision.set({
+      orderNo: order.order_no,
+      approve,
+      title: `${approve ? 'Approve' : 'Reject'} deposit`,
+      effect: approve
+        ? `${order.expected_amount} USD will be added to the wallet of ${order.username}.`
+        : 'Nothing will be added to the wallet.',
+      details: [
+        { label: 'Order', value: order.order_no },
+        { label: 'User', value: `${order.username} (#${order.user_id})` },
+        { label: 'Sent', value: `${order.amount} ${order.currency} (${order.network})`, strong: true },
+        { label: 'Fee', value: `${order.fee} ${order.currency}` },
+        { label: 'To credit', value: `${order.expected_amount} USD`, strong: true },
+        ...(order.source_address
+          ? [{ label: 'From (user)', value: order.source_address, mono: true }]
+          : []),
+        { label: 'To (ours)', value: order.destination_address, mono: true },
+      ],
+      images: order.image_urls ?? [],
     });
   }
 
-  cancelNote() {
-    this.openNoteIndex = null;
-    this.selectedStatus = null;
-    this.adminNote = '';
+  submit(note: string) {
+    const current = this.decision();
+    if (!current || this.saving()) return;
+    const status = current.approve ? DepositOrderStatus.SUCCESS : DepositOrderStatus.FAILED;
+
+    this.saving.set(true);
+    this.service
+      .updateDepositStatus(current.orderNo, { status, admin_note: note })
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.toast.success(current.approve ? 'Order approved' : 'Order rejected');
+          this.decision.set(null);
+          this.load();
+        },
+        error: (err) => {
+          this.toast.error(err?.error?.message || 'Update failed');
+          this.decision.set(null);
+          this.load();
+        },
+      });
   }
 
-  openNoteInput(index: number, status: DepositOrderStatus, event: MouseEvent): void {
-    event.stopPropagation();
-
-    this.openDropdownIndex = null;
-    this.openNoteIndex = index;
-    this.selectedStatus = status;
-    this.adminNote = '';
-
-    const button = event.currentTarget as HTMLElement;
-    const rect = button.getBoundingClientRect();
-
-    this.notePosition = {
-      top: rect.bottom + 6,
-      left: rect.right - 288,
-    };
-  }
-
-  toggleDropdown(index: number, event: MouseEvent): void {
-    event.stopPropagation();
-
-    const status = this.orders()[index]?.status;
-
-    if (status && this.BLOCK_UPDATE_STATUSES.has(status)) {
-      this.openDropdownIndex = null;
-      this.openNoteIndex = null;
-      return;
-    }
-
-    if (this.openDropdownIndex === index) {
-      this.openDropdownIndex = null;
-      return;
-    }
-
-    const button = event.currentTarget as HTMLElement;
-    const rect = button.getBoundingClientRect();
-
-    this.openDropdownIndex = index;
-    this.openNoteIndex = null;
-
-    this.dropdownPosition = {
-      top: rect.bottom + 6,
-      left: rect.right - 128,
-    };
-  }
-  onDepositPageChange(page: number): void {
-    this.depositPage = page;
-    this.loadOrdersPage();
-  }
-
-  onDepositPageSizeChange(size: number) {
-    this.depositPageSize = size;
-    this.depositPage = 1;
-    this.loadOrdersPage();
-  }
-
-  private loadOrdersPage(): void {
-    const formValue = this.searchForm.value;
-    const filters = this.isSearching
-      ? {
-          orderNo: formValue.orderNo ?? undefined,
-          username: formValue.username ?? undefined,
-          status: formValue.status ?? undefined,
-          fromTime: toUtcStartOfDay(formValue.fromTime),
-          toTime: toUtcEndOfDay(formValue.toTime),
-        }
-      : undefined;
-
-    // Prevent an older response from overwriting the latest table state.
-    this.loadSubscription?.unsubscribe();
-    this.isLoading.set(true);
-
-    this.loadSubscription = this.depositService
-      .getAllDepositOrders(this.depositPage - 1, filters)
-      .pipe(finalize(() => this.isLoading.set(false)))
+  private load() {
+    // An older response must not overwrite the latest table.
+    this.request?.unsubscribe();
+    this.loading.set(true);
+    this.request = this.service
+      .getAllDepositOrders(this.page() - 1, this.filters)
+      .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (res) => {
           this.orders.set(res.data.items ?? []);
-          this.depositTotalItems.set(res.data.total_size ?? 0);
+          this.totalItems.set(res.data.total_size ?? 0);
+          this.pageSize.set(res.data.size || 15);
         },
         error: (err) => {
           this.orders.set([]);
-          this.depositTotalItems.set(0);
-          Swal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: err?.error?.message,
-            confirmButtonText: 'OK',
-          });
+          this.totalItems.set(0);
+          this.toast.error(err?.error?.message || 'Unable to load orders');
         },
       });
   }

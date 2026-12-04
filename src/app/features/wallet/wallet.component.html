@@ -1,55 +1,73 @@
-<div class="h-full w-full px-2 pt-1 space-y-10">
-  <!-- Balance detail -->
-  <div class="grid grid-cols-1 small_laptop:grid-cols-2 space-y-2 small_laptop:space-x-4 mt-4">
-    <!-- LEFT WALLET CARD -->
-    <div class="flex-[1.1] rounded-xl p-6 text-white relative overflow-hidden bg-red-600">
-      <!-- ACTION BUTTONS -->
-      <div class="flex gap-3 items-center mb-6">
-        <div
-          class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center"
-        >
-          <i class="fa-solid fa-wallet"></i>
-        </div>
-
-        <button
-          class="px-4 py-1 rounded-full bg-white/20 hover:bg-white/30 text-sm"
-          (click)="openModal()"
-        >
-          Top Up
-        </button>
-
-        <button
-          class="px-4 py-1 rounded-full bg-white/20 hover:bg-white/30 text-sm"
-          (click)="openWidthdrawlModal()"
-        >
-          Withdraw
-        </button>
-      </div>
-
-      <!-- EXCHANGE -->
-      <div class="mb-4">
-        <div class="text-sm opacity-80">Current Exchange Rate</div>
-        <div class="text-3xl font-bold">$1.0</div>
-      </div>
-
-      <!-- BALANCE -->
-      <div class="flex items-center gap-8 mt-4">
+<div class="flex w-full flex-col gap-y-4">
+  <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
+    <!-- Balance -->
+    <div class="flex flex-col justify-between gap-5 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 p-6 text-white shadow-sm xl:col-span-5">
+      <div class="flex items-start justify-between gap-4">
         <div>
-          <div class="text-sm opacity-80">Balance (USD)</div>
-          <div class="text-3xl font-bold">$<span [countUp]="walletBalance()"></span></div>
+          <div class="text-sm font-medium text-white/80">Balance (USD)</div>
+          <div class="mt-1 text-5xl font-bold tabular-nums">$<span [countUp]="walletBalance()"></span></div>
         </div>
+        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-lg"><i class="fa-solid fa-wallet"></i></span>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" (click)="openModal()" class="flex h-11 items-center justify-center gap-2 rounded-lg bg-white text-sm font-semibold text-red-600 hover:bg-red-50"><i class="fa-solid fa-plus"></i> Top Up</button>
+        <button type="button" (click)="openWidthdrawlModal()" class="flex h-11 items-center justify-center gap-2 rounded-lg border border-white/40 text-sm font-semibold hover:bg-white/10"><i class="fa-solid fa-arrow-up-from-bracket"></i> Withdraw</button>
+      </div>
+    </div>
+
+    <!-- Rates, limits and the configured address -->
+    <div class="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white shadow-sm xl:col-span-7">
+      <div class="grid grid-cols-1 divide-y divide-gray-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div class="px-5 py-4">
+          <p class="text-sm font-medium text-gray-500">Exchange rate</p>
+          <p class="mt-1 whitespace-nowrap text-xl font-bold tabular-nums text-gray-900">1 : 1</p>
+          <p class="mt-1 text-xs text-gray-400">1 USDT or USDC = 1 USD</p>
+        </div>
+        <div class="px-5 py-4">
+          <p class="text-sm font-medium text-gray-500">Top up fee</p>
+          <p class="mt-1 whitespace-nowrap text-xl font-bold tabular-nums text-gray-900">{{ walletStore.depositConfig() ? walletStore.depositConfig()!.fee_percent + '%' : '—' }}</p>
+          <p class="mt-1 text-xs text-gray-400">Minimum top up {{ walletStore.depositConfig()?.min_amount ?? '—' }} USD</p>
+        </div>
+        <div class="px-5 py-4">
+          <p class="text-sm font-medium text-gray-500">Minimum withdrawal</p>
+          <p class="mt-1 whitespace-nowrap text-xl font-bold tabular-nums text-gray-900">{{ withdrawInfo()?.minimum_withdrawal_amount ?? '—' }} USD</p>
+          <p class="mt-1 text-xs text-gray-400">One successful withdrawal per day</p>
+        </div>
+      </div>
+
+      <div class="border-t border-gray-100 px-5 py-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm font-medium text-gray-500">Your wallet address</p>
+          <div *ngIf="withdrawInfo()?.address" class="flex gap-1.5">
+            <span class="rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">{{ withdrawInfo()?.withdraw_currency }}</span>
+            <span class="rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">{{ withdrawInfo()?.network }}</span>
+          </div>
+        </div>
+        @if (withdrawInfo()?.address; as address) {
+          <button type="button" (click)="copyWalletAddress(address)" class="group mt-1.5 flex max-w-full items-center gap-2 text-left hover:text-red-600">
+            <span class="break-all font-mono text-[15px] font-medium text-gray-900">{{ address }}</span>
+            <i class="fa-regular fa-copy text-gray-400 group-hover:text-red-500"></i>
+          </button>
+        } @else if (withdrawInfo()) {
+          <div class="mt-1.5 flex flex-wrap items-center justify-between gap-3">
+            <span class="text-sm text-gray-400">Not configured yet. It is only required to withdraw.</span>
+            <button type="button" (click)="showExternalAddressModal = true" class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">Add address</button>
+          </div>
+        } @else {
+          <p class="mt-1.5 text-sm text-gray-400">—</p>
+        }
       </div>
     </div>
   </div>
 
   <!-- Deposit history table -->
-  <div class="rounded-base overflow-hidden">
+  <div>
     <app-widthdrawal-list-component [isPagination]="false"></app-widthdrawal-list-component>
   </div>
 
   <!-- Transfer records -->
 
-  <div class="rounded-base overflow-hidden">
+  <div>
     <app-withdrawal-transaction [isPagination]="false"></app-withdrawal-transaction>
   </div>
 </div>
@@ -78,6 +96,22 @@
         <div class="flex items-center justify-between gap-4 px-4 py-2.5">
           <span class="text-gray-500">Minimum top up</span>
           <span class="font-medium text-gray-800">{{ walletStore.depositConfig()?.min_amount ?? 0 }} USD</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="topup-currency" class="mb-1 block text-sm font-medium text-gray-700">Currency</label>
+          <select id="topup-currency" [ngModel]="depositCurrency" (ngModelChange)="onDepositCurrencyChange($event)" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100">
+            <option [ngValue]="Stablecoin.USDT">USDT</option>
+            <option [ngValue]="Stablecoin.USDC">USDC</option>
+          </select>
+        </div>
+        <div>
+          <label for="topup-network" class="mb-1 block text-sm font-medium text-gray-700">Network</label>
+          <select id="topup-network" [(ngModel)]="depositNetwork" class="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100">
+            <option *ngFor="let network of depositNetworks" [ngValue]="network">{{ network }}</option>
+          </select>
         </div>
       </div>
 
@@ -147,7 +181,7 @@
 
       <div>
         <label class="mb-1 block text-sm font-medium text-gray-700">Payment proof</label>
-        <input type="file" accept="image/*" (change)="onProofSelected($event)" class="hidden" #fileInput />
+        <input type="file" [accept]="proofTypes" (change)="onProofSelected($event)" class="hidden" #fileInput />
         <button type="button" (click)="fileInput.click()" class="flex w-full flex-col items-center rounded-lg border-2 border-dashed border-gray-300 p-5 text-center hover:border-red-300">
           <span class="text-sm font-medium text-red-600">{{ proofFile ? 'Change screenshot' : 'Click to upload transfer screenshot' }}</span>
           <span class="mt-1 text-xs text-gray-400">PNG, JPG up to 5MB</span>

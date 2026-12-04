@@ -23,6 +23,7 @@ export class LoginComponent {
   private destroyRef = inject(DestroyRef);
   private countdown?: Subscription;
 
+  showPassword = signal(false);
   requestingOtp = signal(false);
   submitting = signal(false);
   resendIn = signal(0);
