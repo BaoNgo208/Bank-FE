@@ -1,15 +1,45 @@
-<div
-  class="h-screen w-full flex items-center justify-center bg-red-50 gray-100 px-8 small_laptop:px-36 font-['Helvetica_Neue']"
->
-  <div
-    class="w-full h-[90%] flex flex-col small_laptop:flex-row max-w-6xl bg-white mx-auto shadow-xl rounded-2xl overflow-auto"
-  >
-    <div
-      class="flex-1 small_laptop:w-1/2 p-8 tablet:p-12 laptop:p-10 flex items-center justify-center"
-    >
-      <div class="w-full max-w-md">
-        <router-outlet></router-outlet>
+<div class="h-screen w-full overflow-y-auto bg-[#f5f7fb]">
+  <div class="flex min-h-full items-center justify-center px-4 py-6">
+    <div class="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl small_laptop:grid-cols-12">
+      <!-- Form -->
+      <div class="px-6 py-8 tablet:px-12 small_laptop:col-span-7">
+        <div class="mx-auto w-full max-w-md">
+          <a routerLink="/" class="mx-auto mb-5 block w-fit" aria-label="Go to the home page">
+            <img src="/Logo_transparent.png" alt="VCC Card Ads" class="h-14 w-auto" />
+          </a>
+
+          <router-outlet></router-outlet>
+        </div>
       </div>
+
+      <!-- Information -->
+      <aside class="hidden flex-col justify-center gap-8 border-l border-red-100 bg-gradient-to-br from-red-50/40 to-red-50 p-10 small_laptop:col-span-5 small_laptop:flex">
+        <div>
+          <h2 class="text-3xl font-bold text-gray-900">Admin Portal</h2>
+          <p class="mt-3 text-sm leading-relaxed text-gray-600">
+            Manage accounts, wallet transactions and cards in one place.
+          </p>
+        </div>
+
+        <ul class="flex flex-col gap-3">
+          <li class="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 shadow-sm">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-600"><i class="fa-solid fa-users"></i></span>
+            <span>User management</span>
+          </li>
+          <li class="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 shadow-sm">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-600"><i class="fa-solid fa-money-bill-transfer"></i></span>
+            <span>Deposits and withdrawals</span>
+          </li>
+          <li class="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 shadow-sm">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-600"><i class="fa-solid fa-credit-card"></i></span>
+            <span>Card management</span>
+          </li>
+        </ul>
+
+        <p class="border-t border-red-100 pt-5 text-sm text-gray-600">
+          <i class="fa-solid fa-shield-halved w-5 text-red-500"></i> For authorized administrators only
+        </p>
+      </aside>
     </div>
   </div>
 </div>
