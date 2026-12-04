@@ -115,8 +115,4 @@ export class AdminLoginComponent {
         },
       });
   }
-
-  redirectToRegister() {
-    this.router.navigate(['/admin/auth/register']);
-  }
 }

@@ -187,16 +187,13 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'register',
-        loadComponent: () =>
-          import('./features/admin/auth/register/admin-register.component').then(
-            (m) => m.AdminRegisterComponent,
-          ),
-      },
-      {
         path: '',
         redirectTo: 'login',
         pathMatch: 'full',
+      },
+      {
+        path: '**',
+        redirectTo: 'login',
       },
     ],
   },
