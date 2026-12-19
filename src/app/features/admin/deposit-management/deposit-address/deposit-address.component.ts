@@ -1,10 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { finalize } from 'rxjs';
 import { PaginationComponent } from '../../../../shared/components/pagination/pagination.component';
-import { CryptoNetwork, Stablecoin } from '../../../wallet/types/wallet.type';
+import { AssignedDepositAddress, CryptoNetwork, Stablecoin } from '../../../wallet/types/wallet.type';
 import { DepositAdressFacade } from '../facades/deposit-address.facade';
 import { UserDepositAddressResponse } from '../type/deposit-management.type';
 
@@ -15,6 +15,22 @@ const NETWORKS: Record<string, CryptoNetwork[]> = {
   [Stablecoin.USDT]: [CryptoNetwork.TRC20, CryptoNetwork.BEP20],
   [Stablecoin.USDC]: [CryptoNetwork.BASE, CryptoNetwork.BEP20],
 };
+
+const MAX_ADDRESSES = 2;
+
+// Every currency and network pair the backend accepts, used to pick a default for a new row.
+const PAIRS: { currency: Stablecoin; network: CryptoNetwork }[] = [
+  { currency: Stablecoin.USDT, network: CryptoNetwork.TRC20 },
+  { currency: Stablecoin.USDT, network: CryptoNetwork.BEP20 },
+  { currency: Stablecoin.USDC, network: CryptoNetwork.BASE },
+  { currency: Stablecoin.USDC, network: CryptoNetwork.BEP20 },
+];
+
+type AddressRow = FormGroup<{
+  currency: FormControl<Stablecoin>;
+  network: FormControl<CryptoNetwork>;
+  address: FormControl<string>;
+}>;
 
 @Component({
   selector: 'app-deposit-address-component',
@@ -39,26 +55,43 @@ export class DepositAddressComponent implements OnInit {
   keyword = '';
   assigned: AssignedFilter = '';
 
-  /** The user whose address is being entered or edited. */
+  /** The user whose addresses are being entered or edited. */
   editing = signal<UserDepositAddressResponse | null>(null);
 
-  form = this.fb.nonNullable.group({
-    currency: [Stablecoin.USDT as Stablecoin, Validators.required],
-    network: [CryptoNetwork.TRC20 as CryptoNetwork, Validators.required],
-    address: ['', [Validators.required, Validators.maxLength(255)]],
-  });
+  /** One or two rows; each is a currency, a network and a wallet address. */
+  addresses = this.fb.array<AddressRow>([]);
+  form = this.fb.group({ addresses: this.addresses });
 
-  get networks(): CryptoNetwork[] {
-    return NETWORKS[this.form.controls.currency.value] ?? [];
+  readonly maxAddresses = MAX_ADDRESSES;
+
+  networksFor(currency: Stablecoin): CryptoNetwork[] {
+    return NETWORKS[currency] ?? [];
+  }
+
+  /** True when two rows use the same currency and network. */
+  get hasDuplicate(): boolean {
+    const keys = this.addresses.getRawValue().map((row) => `${row.currency}:${row.network}`);
+    return new Set(keys).size < keys.length;
   }
 
   ngOnInit() {
-    this.form.controls.currency.valueChanges.subscribe(() => {
-      if (!this.networks.includes(this.form.controls.network.value)) {
-        this.form.controls.network.setValue(this.networks[0]);
+    this.load();
+  }
+
+  private createRow(value?: Partial<AssignedDepositAddress>): AddressRow {
+    const row = this.fb.nonNullable.group({
+      currency: [(value?.currency ?? Stablecoin.USDT) as Stablecoin, Validators.required],
+      network: [(value?.network ?? CryptoNetwork.TRC20) as CryptoNetwork, Validators.required],
+      address: [value?.address ?? '', [Validators.required, Validators.maxLength(255)]],
+    });
+    // Keep the network valid for the chosen currency.
+    row.controls.currency.valueChanges.subscribe((currency) => {
+      const networks = this.networksFor(currency);
+      if (!networks.includes(row.controls.network.value)) {
+        row.controls.network.setValue(networks[0]);
       }
     });
-    this.load();
+    return row;
   }
 
   load() {
@@ -93,13 +126,33 @@ export class DepositAddressComponent implements OnInit {
   }
 
   openEditor(user: UserDepositAddressResponse) {
-    const current = user.deposit_address;
-    this.form.reset({
-      currency: current?.currency ?? Stablecoin.USDT,
-      network: current?.network ?? CryptoNetwork.TRC20,
-      address: current?.address ?? '',
-    });
+    this.addresses.clear();
+    const current = user.deposit_addresses;
+    if (current.length === 0) {
+      this.addresses.push(this.createRow());
+    } else {
+      current.forEach((address) => this.addresses.push(this.createRow(address)));
+    }
     this.editing.set(user);
+  }
+
+  addSecondAddress() {
+    if (this.addresses.length >= MAX_ADDRESSES) return;
+    // Start from a pair the first row does not use yet.
+    const used = new Set(this.addresses.getRawValue().map((row) => `${row.currency}:${row.network}`));
+    const pair = PAIRS.find((p) => !used.has(`${p.currency}:${p.network}`));
+    this.addresses.push(this.createRow(pair));
+  }
+
+  removeAddress(index: number) {
+    if (this.addresses.length <= 1) return;
+    this.addresses.removeAt(index);
+  }
+
+  /** The most recent change among a user's addresses. */
+  lastUpdated(user: UserDepositAddressResponse): string | null {
+    const dates = user.deposit_addresses.map((a) => a.updated_at).filter((d): d is string => !!d);
+    return dates.length ? dates.reduce((a, b) => (a > b ? a : b)) : null;
   }
 
   closeEditor() {
@@ -109,24 +162,23 @@ export class DepositAddressComponent implements OnInit {
 
   save() {
     const user = this.editing();
-    const value = this.form.getRawValue();
-    const address = value.address.trim();
-    if (!user || this.form.invalid || !address || this.saving()) {
+    const rows = this.addresses.getRawValue().map((row) => ({ ...row, address: row.address.trim() }));
+    if (!user || this.form.invalid || rows.some((row) => !row.address) || this.hasDuplicate || this.saving()) {
       this.form.markAllAsTouched();
       return;
     }
 
     this.saving.set(true);
     this.facade
-      .saveUserAddress(user.user_id, { ...value, address })
+      .saveUserAddress(user.user_id, { addresses: rows })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (res) => {
           this.users.update((list) => list.map((item) => (item.user_id === user.user_id ? res.data : item)));
-          this.toast.success(user.deposit_address ? 'Deposit address updated' : 'Deposit address added');
+          this.toast.success(user.deposit_addresses.length ? 'Deposit addresses updated' : 'Deposit addresses added');
           this.editing.set(null);
         },
-        error: (err) => this.toast.error(err?.error?.message || 'Unable to save the address'),
+        error: (err) => this.toast.error(err?.error?.message || 'Unable to save the addresses'),
       });
   }
 

@@ -3,8 +3,8 @@ export interface DepositConfigResponse {
   fee_percent: number;
   min_amount: number;
   max_amount: number;
-  /** The user's own receiving address, entered by an admin. Null until then. */
-  deposit_address: AssignedDepositAddress | null;
+  /** The user's own receiving addresses, entered by an admin: none, one or two. */
+  deposit_addresses: AssignedDepositAddress[];
 }
 
 export interface AssignedDepositAddress {
@@ -32,9 +32,12 @@ export interface CreateWalletExternalAddressRequest {
   address: string;
 }
 
-// Currency, network and address come from the user's own deposit address.
+// Currency, network and address come from one of the user's own deposit addresses.
+// currency and network say which one when the user has two.
 export interface DepositPreviewRequest {
   amount: number;
+  currency?: Stablecoin;
+  network?: CryptoNetwork;
 }
 
 export interface DepositPreviewResponse {
@@ -48,6 +51,8 @@ export interface DepositPreviewResponse {
 
 export interface CreateDepositOrderRequest {
   amount: number;
+  currency?: Stablecoin;
+  network?: CryptoNetwork;
 }
 
 export interface CreateDepositOrderResponse {

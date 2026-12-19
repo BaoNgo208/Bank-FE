@@ -5,6 +5,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { WalletFacade } from './facades/wallet.facade';
 import {
+  AssignedDepositAddress,
   CryptoNetwork,
   Stablecoin,
   WithdrawOrderStatus,
@@ -87,6 +88,8 @@ export class WalletComponent {
   showExternalAddressModal = false;
   private pendingWalletAction: (() => void) | null = null;
   currency: Stablecoin = Stablecoin.USDT;
+  /** currency:network of the address chosen in the top up modal; empty until the user picks one. */
+  selectedAddressKey = '';
   Stablecoin = Stablecoin;
   readonly proofTypes = PROOF_IMAGE_TYPES;
 
@@ -107,9 +110,27 @@ export class WalletComponent {
     return this.amount < min ? `Minimum top up is ${min} USD` : '';
   }
 
-  /** The address an admin entered for this user; top up is blocked without it. */
-  get depositAddress() {
-    return this.walletStore.depositConfig()?.deposit_address ?? null;
+  /** The addresses an admin entered for this user (one or two); top up is blocked without any. */
+  get depositAddresses(): AssignedDepositAddress[] {
+    return this.walletStore.depositConfig()?.deposit_addresses ?? [];
+  }
+
+  /**
+   * The address this top up will use. With one address it is picked automatically;
+   * with two the user must choose the network first, so a wrong network is never preselected.
+   */
+  get selectedAddress(): AssignedDepositAddress | null {
+    const addresses = this.depositAddresses;
+    if (addresses.length === 1) return addresses[0];
+    return addresses.find((a) => this.isSelected(a)) ?? null;
+  }
+
+  isSelected(address: AssignedDepositAddress): boolean {
+    return this.selectedAddressKey === `${address.currency}:${address.network}`;
+  }
+
+  selectAddress(address: AssignedDepositAddress) {
+    this.selectedAddressKey = `${address.currency}:${address.network}`;
   }
 
   ngOnInit() {
@@ -195,8 +216,12 @@ export class WalletComponent {
     let orderCreated = false;
 
     this.walletFacade
-      // The order must match the address the user was shown.
-      .createDepositOrder({ amount: this.amount })
+      // The order must match the address the user was shown: send back what the preview returned.
+      .createDepositOrder({
+        amount: this.amount,
+        currency: preview.currency,
+        network: preview.network as CryptoNetwork,
+      })
       .pipe(
         switchMap((res) => {
           orderCreated = true;
@@ -236,6 +261,7 @@ export class WalletComponent {
 
   private resetDepositForm() {
     this.amount = 100;
+    this.selectedAddressKey = '';
     this.proofFile = null;
     this.proofPreview = null;
   }
@@ -248,6 +274,7 @@ export class WalletComponent {
   }
 
   openModal(): void {
+    this.selectedAddressKey = '';
     this.walletFacade.getDepositConfig(Stablecoin.USD);
     this.showTopupModal = true;
   }
@@ -256,13 +283,17 @@ export class WalletComponent {
   }
 
   openPaymentModal(): void {
-    if (this.amountError || !this.depositAddress) return;
-    this.walletFacade.previewDeposit({ amount: this.amount }, () => {
-      this.seconds = 3600;
-      this.countdown.set('60:00');
-      this.showPaymentModal = true;
-      this.startCountdown();
-    });
+    const address = this.selectedAddress;
+    if (this.amountError || !address) return;
+    this.walletFacade.previewDeposit(
+      { amount: this.amount, currency: address.currency, network: address.network },
+      () => {
+        this.seconds = 3600;
+        this.countdown.set('60:00');
+        this.showPaymentModal = true;
+        this.startCountdown();
+      },
+    );
   }
 
   closePaymentModal(): void {

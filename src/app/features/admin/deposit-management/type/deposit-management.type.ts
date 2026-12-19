@@ -1,10 +1,14 @@
 import { AssignedDepositAddress, CryptoNetwork, Stablecoin } from '../../../wallet/types/wallet.type';
 
-/** Body of PUT admin/deposit-addresses/users/{userId}: creates or replaces the address. */
-export interface SaveUserDepositAddressRequest {
+export interface DepositAddressInput {
   currency: Stablecoin;
   network: CryptoNetwork;
   address: string;
+}
+
+/** Body of PUT admin/deposit-addresses/users/{userId}: the user's whole set, one or two addresses. */
+export interface SaveUserDepositAddressRequest {
+  addresses: DepositAddressInput[];
 }
 
 export interface UserDepositAddressResponse {
@@ -12,8 +16,8 @@ export interface UserDepositAddressResponse {
   username: string;
   email: string;
   status: string | null;
-  /** Null until an admin enters an address for this user. */
-  deposit_address: AssignedDepositAddress | null;
+  /** Empty until an admin enters an address for this user; at most two. */
+  deposit_addresses: AssignedDepositAddress[];
 }
 
 export interface UserDepositAddressPageResponse {
